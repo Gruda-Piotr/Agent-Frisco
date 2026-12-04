@@ -2,11 +2,11 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Agent-Frisco – ściąga</title>
-<meta name="description" content="Gotowe polecenia i instrukcja obsługi asystenta zakupów Agent-Frisco.">
-<meta name="theme-color" content="#1f7a4d" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1a14" media="(prefers-color-scheme: dark)">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Agent-Frisco</title>
+<meta name="description" content="Zakupy we Frisco z telefonu – koszyk, listy, wyszukiwanie i terminy dostawy.">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -17,379 +17,537 @@
 <meta name="apple-mobile-web-app-title" content="Agent-Frisco">
 <style>
   :root {
-    --bg: #f6f7f4; --surface: #ffffff; --ink: #18211c; --muted: #5d6a62; --line: #e1e6e0;
-    --accent: #1f7a4d; --accent-ink: #ffffff; --accent-soft: #e3f1e9; --warn: #8a5a00; --warn-soft: #fff4dc;
-    --radius: 14px; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
+    --bg: #f2f2f7; --card: #ffffff; --ink: #111114; --ink2: #6b6b73; --ink3: #a1a1aa; --sep: rgba(60,60,67,.12);
+    --brand: #1a8f57; --brand2: #0f6b41; --brand-soft: #e4f4eb; --red: #e5484d; --red-soft: #fdecec; --amber: #b7791f; --amber-soft: #fff5e1;
+    --blue: #2f6fec; --blue-soft: #e8f0fe; --violet: #7b57e0; --violet-soft: #efe9fd;
+    --r-lg: 22px; --r: 16px; --r-sm: 12px;
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 20px rgba(16,24,40,.06);
+    --tabbar: 64px;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #0f1a14; --surface: #16231b; --ink: #e8efe9; --muted: #9db0a3; --line: #26382d;
-      --accent: #46b97c; --accent-ink: #08130c; --accent-soft: #1d3527; --warn: #ffcf70; --warn-soft: #2e2715; --shadow: none; }
+    :root { --bg: #000000; --card: #1c1c1e; --ink: #f5f5f7; --ink2: #a1a1aa; --ink3: #6b6b73; --sep: rgba(255,255,255,.1);
+      --brand: #34c77b; --brand2: #1f9d5d; --brand-soft: #12301f; --red: #ff6b6b; --red-soft: #3a1717; --amber: #f5b94a; --amber-soft: #33270f;
+      --blue: #6b9cff; --blue-soft: #16233d; --violet: #a68bff; --violet-soft: #231b3d; --shadow: none; }
   }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink);
-    padding-bottom: env(safe-area-inset-bottom); }
-  header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--line); padding: calc(env(safe-area-inset-top) + 12px) 16px 10px; }
-  .wrap { max-width: 860px; margin: 0 auto; }
-  h1 { font-size: 1.25rem; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
-  h1 img { width: 28px; height: 28px; }
-  .search { width: 100%; font: inherit; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-  .search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-  nav { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
-  nav::-webkit-scrollbar { display: none; }
-  nav button { flex: none; font: inherit; font-size: .9rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-    padding: 6px 12px; border-radius: 999px; cursor: pointer; }
-  nav button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  main { padding: 16px; }
-  section { margin: 0 0 28px; }
-  h2 { font-size: 1.05rem; margin: 0 0 10px; }
-  .muted { color: var(--muted); }
-  .cards { display: grid; gap: 10px; }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 12px 12px 14px;
-    display: flex; gap: 10px; align-items: flex-start; }
-  .card p { margin: 0; flex: 1; white-space: pre-wrap; }
-  .card small { display: block; color: var(--muted); margin-top: 4px; }
-  .copy { flex: none; font: inherit; font-size: .85rem; border: 0; border-radius: 10px; padding: 8px 12px; background: var(--accent-soft); color: var(--accent); cursor: pointer; font-weight: 600; }
-  .copy.done { background: var(--accent); color: var(--accent-ink); }
-  .rules { background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); border-radius: var(--radius); padding: 12px 16px; }
-  .rules li { margin: 4px 0; }
-  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  tr:last-child td { border-bottom: 0; }
-  th { font-size: .85rem; color: var(--muted); font-weight: 600; }
-  td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  code { font: .9em ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--accent-soft); padding: 1px 6px; border-radius: 6px; }
-  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-  .steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px 10px 48px; position: relative; }
-  .steps li::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%;
-    background: var(--accent); color: var(--accent-ink); font-size: .8rem; font-weight: 700; display: grid; place-items: center; }
-  .empty { display: none; }
-  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%) translateY(12px);
-    background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; transition: transform .2s, opacity .2s; font-size: .9rem;
-    opacity: 0; visibility: hidden; pointer-events: none; }
-  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; }
-  #install { display: none; }
-  footer { padding: 0 16px 32px; font-size: .85rem; }
-  .agent { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; }
-  .agent h2 { display: flex; align-items: center; gap: 8px; }
-  .agent h2 .muted { font-weight: 400; font-size: .85rem; }
-  .icon-btn { margin-left: auto; font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 4px 10px; cursor: pointer; }
-  .actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; }
-  .act { font: inherit; font-size: .92rem; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 10px; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
-  .act.danger { background: var(--warn-soft); color: var(--warn); }
-  .act:disabled, .mini:disabled { opacity: .5; }
-  .row { display: flex; gap: 8px; margin: 8px 0; }
-  .row input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-  .cfg { display: grid; gap: 6px; margin: 8px 0 12px; }
-  .cfg[hidden] { display: none; }
-  .cfg label { font-size: .85rem; color: var(--muted); }
-  .cfg input { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-  .out { white-space: pre-wrap; margin: 10px 0 0; padding: 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: .92rem; min-height: 2.5em; }
-  .out.err { border-color: var(--warn); color: var(--warn); }
-  .pick { display: grid; gap: 6px; margin-top: 8px; }
-  .pick div { display: flex; gap: 8px; align-items: center; }
-  .pick span { flex: 1; font-size: .9rem; }
-  .mini { flex: none; font: inherit; font-size: .85rem; font-weight: 600; border: 0; border-radius: 10px; padding: 7px 12px; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 17px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink);
+    -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  input { font: inherit; color: inherit; }
+  svg { display: block; }
+  .ico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Ekrany */
+  .screen { display: none; min-height: 100%; padding: calc(env(safe-area-inset-top) + 8px) 16px calc(var(--tabbar) + env(safe-area-inset-bottom) + 24px);
+    max-width: 640px; margin: 0 auto; animation: fade .22s ease; }
+  .screen.on { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+  .eyebrow { font-size: 13px; font-weight: 600; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
+  h1 { font-size: 34px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; margin: 2px 0 16px; }
+  h3 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin: 26px 0 10px; display: flex; align-items: baseline; justify-content: space-between; }
+  .round { width: 40px; height: 40px; border-radius: 50%; background: var(--card); display: grid; place-items: center; box-shadow: var(--shadow); color: var(--ink); }
+  .round .ico { width: 21px; height: 21px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink3); margin-right: 6px; vertical-align: 1px; }
+  .dot.ok { background: var(--brand); } .dot.bad { background: var(--red); }
+
+  /* Karta koszyka (hero) */
+  .hero { position: relative; overflow: hidden; border-radius: var(--r-lg); padding: 20px; color: #fff; transition: opacity .2s;
+    background: radial-gradient(120% 140% at 100% 0%, #2fbf78 0%, transparent 55%), linear-gradient(150deg, #1a8f57 0%, #0c5a37 100%); box-shadow: 0 10px 30px rgba(15,107,65,.28); }
+  .hero::after { content: ""; position: absolute; right: -40px; bottom: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.07); }
+  .hero .lbl { font-size: 15px; opacity: .85; }
+  .hero .amount { font-size: 44px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .hero .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; position: relative; z-index: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.16); }
+  .chip .ico { width: 16px; height: 16px; }
+  .meter { margin-top: 16px; position: relative; z-index: 1; }
+  .meter .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.22); overflow: hidden; }
+  .meter .fill { height: 100%; border-radius: 99px; background: #fff; width: 0; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+  .meter .cap { font-size: 13px; margin-top: 7px; opacity: .9; }
+  .hero .go { position: absolute; right: 16px; top: 16px; z-index: 1; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; color: #fff; }
+
+  /* Kafelki */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { background: var(--card); border-radius: var(--r); padding: 14px; text-align: left; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; min-height: 108px;
+    transition: transform .12s; }
+  .tile:active, .row:active, .list-card:active { transform: scale(.98); }
+  .tile .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
+  .tile .ic .ico { width: 22px; height: 22px; }
+  .tile b { font-size: 16px; display: block; } .tile span { font-size: 13px; color: var(--ink2); }
+  .g { background: var(--brand-soft); color: var(--brand); } .b { background: var(--blue-soft); color: var(--blue); }
+  .a { background: var(--amber-soft); color: var(--amber); } .rr { background: var(--red-soft); color: var(--red); } .v { background: var(--violet-soft); color: var(--violet); }
+
+  /* Grupy i wiersze (styl list iOS) */
+  .group { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; position: relative; transition: transform .12s; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; border-top: .5px solid var(--sep); }
+  .av { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 17px; }
+  .av .ico { width: 21px; height: 21px; }
+  .row .body { flex: 1; min-width: 0; }
+  .row .t { font-size: 16px; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .row .s { font-size: 13px; color: var(--ink2); margin-top: 2px; }
+  .row .price { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  .row .old { font-size: 12px; color: var(--ink3); text-decoration: line-through; font-weight: 500; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--red-soft); color: var(--red); margin-left: 6px; vertical-align: 1px; }
+  .add { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; transition: transform .15s, background .2s; }
+  .add .ico { width: 20px; height: 20px; stroke-width: 2.4; }
+  .add.done { background: var(--brand2); transform: scale(1.08); }
+  .del { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--red-soft); color: var(--red); display: grid; place-items: center; }
+  .del .ico { width: 18px; height: 18px; }
+  .qty { font-size: 14px; font-weight: 700; color: var(--ink2); padding: 4px 10px; border-radius: 99px; background: var(--bg); white-space: nowrap; }
+
+  /* Szukaj */
+  .searchbar { position: sticky; top: 0; z-index: 3; padding: calc(env(safe-area-inset-top) + 6px) 0 10px; margin-top: calc(-1 * env(safe-area-inset-top)); background: var(--bg); }
+  .sb { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 14px; padding: 0 12px; height: 46px; box-shadow: var(--shadow); }
+  .sb .ico { width: 20px; height: 20px; color: var(--ink3); }
+  .sb input { flex: 1; border: 0; outline: 0; background: none; font-size: 17px; height: 100%; min-width: 0; }
+  .sugg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sugg button { background: var(--card); box-shadow: var(--shadow); padding: 9px 14px; border-radius: 999px; font-size: 15px; font-weight: 500; }
+
+  /* Listy */
+  .list-card { width: 100%; display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: var(--r); padding: 14px; box-shadow: var(--shadow); text-align: left; margin-bottom: 10px; transition: transform .12s; }
+  .list-card .t { font-weight: 700; font-size: 16px; } .list-card .s { font-size: 13px; color: var(--ink2); margin-top: 2px; }
+  .pill { margin-left: auto; flex: none; font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+
+  /* Puste stany, szkielety */
+  .empty { text-align: center; padding: 48px 24px; color: var(--ink2); }
+  .empty .big { width: 72px; height: 72px; border-radius: 22px; margin: 0 auto 14px; display: grid; place-items: center; }
+  .empty .big .ico { width: 34px; height: 34px; }
+  .empty b { display: block; color: var(--ink); font-size: 19px; margin-bottom: 4px; }
+  .sk { border-radius: 8px; background: linear-gradient(90deg, var(--sep) 0%, transparent 50%, var(--sep) 100%); background-size: 200% 100%; animation: sh 1.1s linear infinite; }
+  @keyframes sh { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .total { display: flex; justify-content: space-between; align-items: center; padding: 16px 4px 0; font-size: 17px; }
+  .total b { font-size: 22px; font-variant-numeric: tabular-nums; }
+
+  /* Pasek zakładek */
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: space-around; padding: 6px 8px calc(env(safe-area-inset-bottom) + 4px);
+    background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-top: .5px solid var(--sep); }
+  .tab { flex: 1; max-width: 110px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--ink3); padding: 4px 0; position: relative; }
+  .tab .ico { width: 26px; height: 26px; }
+  .tab.on { color: var(--brand); }
+  .tab .cnt { position: absolute; top: 0; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700;
+    display: none; line-height: 18px; text-align: center; }
+  .tab .cnt.show { display: block; }
+
+  /* Arkusz (bottom sheet) */
+  .scrim { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 88vh; overflow: auto; background: var(--bg); border-radius: 24px 24px 0 0;
+    padding: 8px 16px calc(env(safe-area-inset-bottom) + 20px); transform: translateY(105%); transition: transform .32s cubic-bezier(.2,.9,.25,1); max-width: 640px; margin: 0 auto; }
+  .sheet.on { transform: none; }
+  .grab { width: 38px; height: 5px; border-radius: 9px; background: var(--ink3); opacity: .5; margin: 0 auto 10px; }
+  .sheet h2 { font-size: 22px; font-weight: 800; margin: 4px 0 14px; display: flex; align-items: center; justify-content: space-between; }
+  .x { width: 32px; height: 32px; border-radius: 50%; background: var(--sep); display: grid; place-items: center; color: var(--ink2); }
+  .x .ico { width: 16px; height: 16px; stroke-width: 2.6; }
+  .field { display: block; margin-bottom: 12px; }
+  .field span { display: block; font-size: 13px; color: var(--ink2); margin: 0 4px 6px; }
+  .field input { width: 100%; height: 48px; border-radius: 14px; border: 0; background: var(--card); padding: 0 14px; font-size: 16px; outline: 2px solid transparent; }
+  .field input:focus { outline-color: var(--brand); }
+  .btn { width: 100%; height: 52px; border-radius: 16px; font-weight: 700; font-size: 17px; background: var(--brand); color: #fff; margin-top: 8px; }
+  .btn.ghost { background: var(--card); color: var(--ink); }
+  .btn.danger { background: var(--red); }
+  .btn:disabled { opacity: .5; }
+  .day { margin-bottom: 14px; } .day b { display: block; font-size: 15px; margin: 0 4px 8px; }
+  .slots { display: flex; flex-wrap: wrap; gap: 8px; }
+  .slot { background: var(--card); box-shadow: var(--shadow); border-radius: 12px; padding: 9px 12px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .note { font-size: 13px; color: var(--ink2); margin: 0 4px 12px; }
+  .ntf { background: var(--card); border-radius: var(--r); padding: 12px 14px; box-shadow: var(--shadow); margin-bottom: 10px; display: flex; gap: 12px; }
+  .ntf .av { width: 36px; height: 36px; border-radius: 10px; }
+  .ntf .av .ico { width: 19px; height: 19px; }
+  .ntf b { font-size: 15px; display: block; } .ntf p { margin: 3px 0 0; font-size: 13px; color: var(--ink2); white-space: pre-wrap; } .ntf time { font-size: 12px; color: var(--ink3); }
+  .confirm-text { font-size: 16px; color: var(--ink2); margin: 0 0 16px; }
+
+  /* Toast */
+  .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 10px); z-index: 30; transform: translate(-50%, -160%); transition: transform .3s cubic-bezier(.2,.9,.25,1);
+    display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--bg); padding: 11px 16px; border-radius: 999px; font-size: 15px; font-weight: 600;
+    max-width: calc(100% - 32px); width: max-content; box-shadow: 0 8px 24px rgba(0,0,0,.2); visibility: hidden; }
+  .toast.on { transform: translate(-50%, 0); visibility: visible; }
+  .toast.err { background: var(--red); color: #fff; border-radius: 16px; }
+  .toast .ico { width: 18px; height: 18px; flex: none; }
+  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <h1><img src="icon.svg" alt="">Agent-Frisco <span class="muted" style="font-weight:400;font-size:.9rem">ściąga</span>
-      <button id="install" class="copy" style="margin-left:auto">Zainstaluj</button></h1>
-    <input id="q" class="search" type="search" placeholder="Szukaj polecenia, np. termin, zamienniki, przepis…" autocomplete="off" aria-label="Szukaj polecenia">
-    <nav id="tabs" aria-label="Kategorie"></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a1.5 1.5 0 0 0 1.5 1.2h8.9a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</svg>
+
+<!-- START -->
+<section class="screen on" id="s-home">
+  <div class="topbar">
+    <span class="eyebrow" id="conn"><span class="dot"></span>Łączenie…</span>
+    <div style="display:flex;gap:10px">
+      <button class="round" id="btnRefresh" aria-label="Odśwież"><svg class="ico"><use href="#i-refresh"/></svg></button>
+      <button class="round" id="btnSettings" aria-label="Ustawienia"><svg class="ico"><use href="#i-gear"/></svg></button>
+    </div>
   </div>
-</header>
+  <h1 id="hello">Zakupy</h1>
 
-<main class="wrap">
-  <section id="agent" class="agent" data-static>
-    <h2>Agent <span id="agentWho" class="muted">niepołączony</span><button id="agentCfgBtn" class="icon-btn" aria-label="Ustawienia połączenia">⚙︎</button></h2>
-    <div id="agentCfg" class="cfg" hidden>
-      <label for="agentUrl">Adres bramki (z Tailscale, np. https://komputer.nazwa.ts.net)</label>
-      <input id="agentUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://….ts.net">
-      <label for="agentToken">Token (z npm run gateway)</label>
-      <input id="agentToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button id="agentSave" class="act">Zapisz i połącz</button>
+  <div class="hero" id="hero">
+    <button class="go" data-goto="cart" aria-label="Pokaż koszyk"><svg class="ico"><use href="#i-chev"/></svg></button>
+    <div class="lbl">Do zapłaty</div>
+    <div class="amount" id="hAmount">–</div>
+    <div class="lbl" id="hItems">Koszyk</div>
+    <div class="meter"><div class="bar"><div class="fill" id="hFill"></div></div><div class="cap" id="hCap">&nbsp;</div></div>
+    <div class="meta">
+      <span class="chip"><svg class="ico"><use href="#i-truck"/></svg><span id="hSlot">termin –</span></span>
+      <span class="chip" id="hPay" hidden></span>
     </div>
-    <div class="actions">
-      <button class="act" data-tool="frisco_status">🧾 Koszyk i stan</button>
-      <button class="act" data-tool="frisco_saved_lists">📝 Moje listy</button>
-      <button class="act" data-tool="frisco_delivery_slots" data-args='{"days":3}'>🚚 Terminy dostawy</button>
-      <button class="act" data-tool="get_notifications">🔔 Powiadomienia</button>
-      <button class="act danger" id="agentClear">🗑️ Wyczyść koszyk</button>
-    </div>
-    <form id="agentSearch" class="row">
-      <input id="agentQ" type="search" placeholder="Szukaj produktu, np. masło" autocomplete="off" aria-label="Szukaj produktu">
-      <button class="mini" type="submit">Szukaj</button>
-    </form>
-    <div id="agentOut" class="out muted" aria-live="polite">Kliknij polecenie. Zmiany w koszyku – bez zmiany terminu dostawy.</div>
-    <div id="agentPick" class="pick"></div>
-  </section>
+  </div>
 
-  <section id="prompts" aria-live="polite"></section>
-  <p id="none" class="muted empty">Brak pasujących poleceń.</p>
+  <h3>Na skróty</h3>
+  <div class="tiles">
+    <button class="tile" id="tSlots"><div class="ic b"><svg class="ico"><use href="#i-truck"/></svg></div><div><b>Terminy</b><span>wolne okna dostawy</span></div></button>
+    <button class="tile" id="tNotif"><div class="ic v"><svg class="ico"><use href="#i-bell"/></svg></div><div><b>Powiadomienia</b><span>autopilot i konto</span></div></button>
+    <button class="tile" data-goto="lists"><div class="ic g"><svg class="ico"><use href="#i-list"/></svg></div><div><b>Moje listy</b><span>dodaj całą listę</span></div></button>
+    <button class="tile" id="tClear"><div class="ic rr"><svg class="ico"><use href="#i-trash"/></svg></div><div><b>Wyczyść</b><span>pusty koszyk</span></div></button>
+  </div>
 
-  <section data-static>
-    <h2>Zasady (zawsze)</h2>
-    <ul class="rules">
-      <li>Zamówienie składa się tylko po Twoim <b>„tak”</b> na podsumowanie z dokładną kwotą (zapasowo: kod z telefonu lub <code>npm run approve</code>).</li>
-      <li>Płatność tylko na Twoje „zapłać” i „tak” na kwotę i kartę (typ + 4 cyfry); bank potwierdzasz sam. Albo frisco.pl → Historia zamówień → „Zapłać”. Asystent nie widzi kart ani kodów BLIK.</li>
-      <li>Przed każdą zmianą koszyka pada pytanie o termin: <b>z wyprzedzeniem</b> / <b>najszybsza</b> / <b>bez zmian</b>.</li>
-      <li>Autopilot niczego nie zamawia, nie rezerwuje, nie akceptuje i nie płaci – przygotowuje i przypomina (sesja, nieopłacone zamówienia).</li>
-      <li>Zapasy uzupełniają się wyłącznie z prawdziwych zamówień Frisco.</li>
-    </ul>
-  </section>
+  <h3>Ostatnie zamówienie</h3>
+  <div class="group"><div class="row" id="lastOrder">
+    <div class="av a"><svg class="ico"><use href="#i-box"/></svg></div>
+    <div class="body"><div class="t">–</div><div class="s">&nbsp;</div></div>
+  </div></div>
+</section>
 
-  <section data-static>
-    <h2>Tydzień w praktyce</h2>
-    <ol class="steps">
-      <li><b>Sobota 8:00</b> – autopilot układa jadłospis, listę i koszyk z cenami Frisco, pilnuje budżetu i wysyła powiadomienie.</li>
-      <li>Przeglądasz: „Pokaż koszyk autopilota i budżet”, poprawiasz.</li>
-      <li>Zatwierdzasz: <code>npm run approve</code> (albo kodem z telefonu).</li>
-      <li>„Dodaj zatwierdzone zamówienie do koszyka Frisco” → wybierasz termin 1 / 2 / 3.</li>
-      <li>„Zamawiamy za … zł” → „tak”, potem „Zapłać” → „tak” (zapisana karta). Albo zamawiasz sam w aplikacji Frisco i płacisz.</li>
-      <li>„Zamówiłem” → wydatek w budżecie, zapasy z zamówienia.</li>
-    </ol>
-  </section>
+<!-- SZUKAJ -->
+<section class="screen" id="s-search">
+  <h1>Szukaj</h1>
+  <div class="searchbar"><label class="sb"><svg class="ico"><use href="#i-search"/></svg>
+    <input id="q" type="search" enterkeyhint="search" placeholder="Produkty, marki…" autocomplete="off" aria-label="Szukaj produktu"></label></div>
+  <div id="results"></div>
+</section>
 
-  <section data-static>
-    <h2>Ile co trwa</h2>
-    <table>
-      <thead><tr><th>Operacja</th><th class="num">Czas</th></tr></thead>
-      <tbody>
-        <tr><td>Wyszukiwanie w katalogu</td><td class="num">0,02 s</td></tr>
-        <tr><td>Wyszukiwanie na koncie, odczyt koszyka</td><td class="num">0,05 s</td></tr>
-        <tr><td>Pytanie o termin przed koszykiem</td><td class="num">~1 s (powtórnie: natychmiast)</td></tr>
-        <tr><td>Terminy na 7 dni</td><td class="num">~1,3–1,7 s</td></tr>
-        <tr><td>Jadłospis 7 dni</td><td class="num">~2,7 s</td></tr>
-        <tr><td>Lista zakupów z jadłospisu</td><td class="num">~0,9 s</td></tr>
-        <tr><td>Odpowiedź w czacie (z „myśleniem” asystenta)</td><td class="num">kilka–kilkanaście s</td></tr>
-      </tbody>
-    </table>
-    <p class="muted">Pomiar: <code>npm run bench</code> (bez zmian w koszyku). Najwięcej czasu oszczędza jedno polecenie zamiast kilku.</p>
-  </section>
+<!-- KOSZYK -->
+<section class="screen" id="s-cart">
+  <div class="topbar"><span class="eyebrow">Frisco</span>
+    <button class="round" id="btnCartRefresh" aria-label="Odśwież koszyk"><svg class="ico"><use href="#i-refresh"/></svg></button></div>
+  <h1>Koszyk</h1>
+  <div id="cartBox"></div>
+</section>
 
-  <section data-static>
-    <h2>Terminal</h2>
-    <table>
-      <tbody>
-        <tr><td><code>npm run approve</code></td><td>zatwierdzenie zamówienia</td></tr>
-        <tr><td><code>npm run approval-codes</code></td><td>kody zatwierdzania na telefon</td></tr>
-        <tr><td><code>npm run placed</code></td><td>„złożyłem” – budżet + zapasy</td></tr>
-        <tr><td><code>npm run frisco -- login</code></td><td>logowanie do Frisco (też po powiadomieniu „zaloguj się”)</td></tr>
-        <tr><td><code>npm run autopilot -- status</code></td><td>stan autopilota</td></tr>
-        <tr><td><code>npm run autopilot -- check</code></td><td>kontrola dzienna od razu (kopia bazy, sesja, nieopłacone)</td></tr>
-        <tr><td><code>npm run bench</code></td><td>test wydajności</td></tr>
-      </tbody>
-    </table>
-  </section>
-</main>
+<!-- LISTY -->
+<section class="screen" id="s-lists">
+  <h1>Moje listy</h1>
+  <div id="listsBox"></div>
+</section>
 
-<footer class="wrap muted">Działa offline po pierwszym otwarciu. Polecenia wklejasz do czatu Claude z wtyczką Agent-Frisco.</footer>
-<div id="toast" class="toast" role="status">Skopiowano</div>
+<nav class="tabbar" aria-label="Nawigacja">
+  <button class="tab on" data-tab="home"><svg class="ico"><use href="#i-home"/></svg>Start</button>
+  <button class="tab" data-tab="search"><svg class="ico"><use href="#i-search"/></svg>Szukaj</button>
+  <button class="tab" data-tab="cart"><svg class="ico"><use href="#i-cart"/></svg><span class="cnt" id="cartCnt">0</span>Koszyk</button>
+  <button class="tab" data-tab="lists"><svg class="ico"><use href="#i-list"/></svg>Listy</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast" role="status"><svg class="ico"><use href="#i-check"/></svg><span></span></div>
 
 <script>
-const PROMPTS = [
-  { cat: "Na start", text: "Wyczyść koszyk, dodaj listę „Ola”, najszybszy termin i złóż zamówienie.", note: "Jedno polecenie = najszybciej; potem Twoje „tak”" },
-  { cat: "Na start", text: "Pokaż mój koszyk Frisco i kwotę do zapłaty." },
-  { cat: "Na start", text: "Co dziś wymaga mojej uwagi? Pokaż powiadomienia i stan autopilota." },
-  { cat: "Na start", text: "Zapłać za zamówienie.", note: "Zapisana karta: kwota i karta → Twoje „tak” → ewentualnie bank" },
-
-  { cat: "Koszyk", text: "Pokaż zapisane listy zakupowe." },
-  { cat: "Koszyk", text: "Wyczyść koszyk i dodaj listę „Ola”." },
-  { cat: "Koszyk", text: "Znajdź zamienniki dla wszystkich niedostępnych produktów w koszyku.", note: "Podgląd – bez zmian" },
-  { cat: "Koszyk", text: "Podmień niedostępne produkty na zamienniki, najszybszy termin.", note: "Zapis w koszyku" },
-  { cat: "Koszyk", text: "Ile brakuje do darmowej dostawy? Zaproponuj, co dobrać z listy „Częste”." },
-  { cat: "Koszyk", text: "Zapisz obecny koszyk jako listę „Święta 2026”." },
-  { cat: "Koszyk", text: "Wyczyść koszyk i dodaj zamówienie z [DATA], bez zmiany terminu.", note: "Zamów ponownie – jedno wywołanie" },
-  { cat: "Koszyk", text: "Włącz pełny tryb narzędzi.", note: "Jadłospis, przepisy, zapasy, adresy; powrót: „Wróć do trybu zakupy”" },
-
-  { cat: "Termin i zamówienie", text: "Pokaż terminy dostawy na jutro i pojutrze." },
-  { cat: "Termin i zamówienie", text: "Zarezerwuj najszybszy możliwy termin." },
-  { cat: "Termin i zamówienie", text: "Zarezerwuj termin z wyprzedzeniem." },
-  { cat: "Termin i zamówienie", text: "Ustaw preferencje dostawy: sobota 9–12, a jeśli brak – niedziela 9–12, minimum 24 h wcześniej." },
-  { cat: "Termin i zamówienie", text: "Włącz stałą zgodę na regulamin Frisco." },
-  { cat: "Termin i zamówienie", text: "Zamawiamy – potwierdzam kwotę [KWOTA] zł.", note: "Wpisz kwotę z koszyka" },
-  { cat: "Termin i zamówienie", text: "Zapłać za zamówienie zapisaną kartą.", note: "Po „tak” – link do banku, jeśli wymaga" },
-  { cat: "Termin i zamówienie", text: "Zamówiłem w aplikacji, zapisz zamówienie i uzupełnij zapasy." },
-
-  { cat: "Produkty", text: "Wyszukaj jogurt naturalny bez laktozy do 5 zł.", note: "Katalog – szybko" },
-  { cat: "Produkty", text: "Sprawdź na koncie aktualną cenę i dostępność awokado.", note: "Ceny dla Twojego adresu" },
-  { cat: "Produkty", text: "Ustaw mleko Piątnica 2% jako ulubione dla składnika „mleko”.", note: "Przepisy będą kupować ten produkt" },
-  { cat: "Produkty", text: "Pokaż historię cen masła." },
-  { cat: "Produkty", text: "Pokaż, co kupujemy regularnie." },
-
-  { cat: "Przepisy", text: "Pokaż przepisy na obiad." },
-  { cat: "Przepisy", text: "Pokaż przepis nr [NUMER] ze składnikami." },
-  { cat: "Przepisy", text: "Dodaj przepis: Leczo z cukinią, obiad, 4 porcje, 40 min.\nSkładniki: cukinia 600 g, papryka 400 g, cebula 150 g, kiełbasa 300 g, passata pomidorowa 500 g.\nPrzygotowanie: …" },
-  { cat: "Przepisy", text: "Wygeneruj jadłospis na przyszły tydzień bez ryb, wariant 2." },
-  { cat: "Przepisy", text: "Pokaż lunchboxy szkolne na ten tydzień." },
-  { cat: "Przepisy", text: "Zrób listę zakupów z jadłospisu." },
-
-  { cat: "Zapasy i budżet", text: "Pokaż zapasy, które kończą się w ciągu 3 dni." },
-  { cat: "Zapasy i budżet", text: "Mam w domu 2 l mleka i 10 jajek – zapisz." },
-  { cat: "Zapasy i budżet", text: "Wyzeruj zapasy i wczytaj ostatnie zamówienie Frisco." },
-  { cat: "Zapasy i budżet", text: "Pokaż budżet tygodnia i gdzie najwięcej wydajemy." },
-  { cat: "Zapasy i budżet", text: "Zaproponuj oszczędności, żeby zmieścić się w 450 zł." },
-];
-
-const cats = ["Wszystkie", ...new Set(PROMPTS.map((p) => p.cat))];
-const tabs = document.getElementById("tabs");
-const box = document.getElementById("prompts");
-const q = document.getElementById("q");
-let active = "Wszystkie";
-
-const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
-
-function renderTabs() {
-  tabs.innerHTML = "";
-  for (const c of cats) {
-    const b = document.createElement("button");
-    b.textContent = c;
-    b.setAttribute("aria-pressed", String(c === active));
-    b.onclick = () => { active = c; renderTabs(); render(); };
-    tabs.append(b);
-  }
-}
-
-function render() {
-  const term = norm(q.value.trim());
-  const list = PROMPTS.filter((p) => (active === "Wszystkie" || p.cat === active) && (!term || norm(p.text + " " + p.cat + " " + (p.note ?? "")).includes(term)));
-  box.innerHTML = "";
-  const groups = [...new Set(list.map((p) => p.cat))];
-  for (const g of groups) {
-    const h = document.createElement("h2");
-    h.textContent = g;
-    const wrap = document.createElement("div");
-    wrap.className = "cards";
-    for (const p of list.filter((x) => x.cat === g)) {
-      const card = document.createElement("div");
-      card.className = "card";
-      const t = document.createElement("p");
-      t.textContent = p.text;
-      if (p.note) { const s = document.createElement("small"); s.textContent = p.note; t.append(s); }
-      const btn = document.createElement("button");
-      btn.className = "copy";
-      btn.textContent = "Kopiuj";
-      btn.setAttribute("aria-label", "Kopiuj polecenie");
-      btn.onclick = () => copy(p.text, btn);
-      card.append(t, btn);
-      wrap.append(card);
-    }
-    const sec = document.createElement("section");
-    sec.append(h, wrap);
-    box.append(sec);
-  }
-  document.getElementById("none").style.display = list.length ? "none" : "block";
-  for (const s of document.querySelectorAll("[data-static]")) s.hidden = !!term;
-}
-
-async function copy(text, btn) {
-  try { await navigator.clipboard.writeText(text); }
-  catch {
-    const ta = document.createElement("textarea"); ta.value = text; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
-  }
-  btn.textContent = "✓"; btn.classList.add("done");
-  const toast = document.getElementById("toast"); toast.classList.add("show");
-  setTimeout(() => { btn.textContent = "Kopiuj"; btn.classList.remove("done"); toast.classList.remove("show"); }, 1300);
-}
-
-q.addEventListener("input", render);
-renderTabs();
-render();
-
-// Agent: połączenie z bramką na komputerze (npm run gateway) przez Tailscale
-const A = { url: localStorage.getItem("agentUrl") || "", token: localStorage.getItem("agentToken") || "" };
+// ---------- narzędzia ----------
 const $ = (id) => document.getElementById(id);
-const out = $("agentOut"), pick = $("agentPick"), cfg = $("agentCfg");
-$("agentUrl").value = A.url; $("agentToken").value = A.token;
-$("agentCfgBtn").onclick = () => { cfg.hidden = !cfg.hidden; };
-$("agentSave").onclick = () => {
-  A.url = $("agentUrl").value.trim().replace(/\/+$/, ""); A.token = $("agentToken").value.trim();
-  localStorage.setItem("agentUrl", A.url); localStorage.setItem("agentToken", A.token);
-  connect();
-};
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ico = (n) => `<svg class="ico"><use href="#i-${n}"/></svg>`;
+const money = (s) => (s || "").replace(/\s+/g, " ").trim();
+const num = (s) => parseFloat(String(s || "0").replace(/[^\d,]/g, "").replace(",", ".")) || 0;
+const fmt = (n) => n.toFixed(2).replace(".", ",") + " zł";
+const PALETTE = ["g", "b", "a", "v", "rr"];
+const tint = (s) => PALETTE[[...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % PALETTE.length];
+const initials = (s) => (String(s).match(/[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9]/) || ["•"])[0].toUpperCase();
+const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
+const A = { url: localStorage.getItem("agentUrl") || "", token: localStorage.getItem("agentToken") || "", name: "" };
+
+let toastT;
+function toast(text, err) {
+  const t = $("toast");
+  t.querySelector("span").textContent = text;
+  t.querySelector("use").setAttribute("href", err ? "#i-alert" : "#i-check");
+  t.classList.toggle("err", !!err); t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), err ? 4200 : 1800);
+}
+const haptic = () => navigator.vibrate?.(8);
+
+// ---------- API bramki ----------
 async function api(path, body) {
-  if (!A.url || !A.token) { cfg.hidden = false; throw new Error("Wpisz adres bramki i token (⚙︎)."); }
+  if (!A.url || !A.token) { openSettings(); throw new Error("Połącz aplikację z agentem."); }
   let res;
   try {
-    res = await fetch(A.url + path, { method: body ? "POST" : "GET", headers: { authorization: "Bearer " + A.token, ...(body ? { "content-type": "application/json" } : {}) },
-      body: body ? JSON.stringify(body) : undefined });
-  } catch { throw new Error("Brak połączenia z agentem. Czy Tailscale jest włączony na telefonie, a komputer i bramka działają?"); }
+    res = await fetch(A.url + path, { method: body ? "POST" : "GET",
+      headers: { authorization: "Bearer " + A.token, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  } catch { setConn(false); throw new Error("Brak połączenia z agentem – włącz Tailscale i sprawdź, czy komputer działa."); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Błąd " + res.status);
+  if (!res.ok) { if (res.status === 401) setConn(false); throw new Error(data.error || "Błąd " + res.status); }
+  setConn(true);
   return data;
 }
+async function tool(name, args) {
+  const r = await api("/api/tool", { name, args: args || {} });
+  if (!r.ok) throw new Error((r.text || "Agent zgłosił błąd").split(String.fromCharCode(10))[0]);
+  return r;
+}
+function setConn(ok) {
+  $("conn").innerHTML = `<span class="dot ${ok ? "ok" : "bad"}"></span>${ok ? esc(A.name || "Połączono") : "Brak połączenia"}`;
+}
 
-async function connect() {
+// ---------- nawigacja ----------
+const loaders = {};
+function go(tab) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === "s-" + tab));
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === tab));
+  scrollTo(0, 0);
+  loaders[tab]?.();
+}
+document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => go(b.dataset.tab)));
+document.querySelectorAll("[data-goto]").forEach((b) => (b.onclick = () => go(b.dataset.goto)));
+
+// ---------- arkusz ----------
+let onSheetClose = null;
+function sheet(html) {
+  $("sheetBody").innerHTML = html;
+  $("scrim").classList.add("on"); $("sheet").classList.add("on");
+  bindClose();
+}
+function bindClose() { $("sheetBody").querySelector("[data-close]")?.addEventListener("click", () => closeSheet()); }
+function closeSheet() {
+  $("scrim").classList.remove("on"); $("sheet").classList.remove("on");
+  const f = onSheetClose; onSheetClose = null; f?.();
+}
+$("scrim").onclick = () => closeSheet();
+const head = (title) => `<h2>${esc(title)}<button class="x" data-close aria-label="Zamknij">${ico("x")}</button></h2>`;
+const skel = (n) => `<div class="group">${Array.from({ length: n }, () => `<div class="row"><div class="av sk"></div><div class="body"><div class="sk" style="height:14px;width:70%"></div><div class="sk" style="height:11px;width:40%;margin-top:8px"></div></div></div>`).join("")}</div>`;
+
+function ask(title, text, okLabel, danger) {
+  return new Promise((resolve) => {
+    sheet(`<h2>${esc(title)}</h2><p class="confirm-text">${esc(text)}</p>
+      <button class="btn ${danger ? "danger" : ""}" id="askOk">${esc(okLabel)}</button><button class="btn ghost" id="askNo">Anuluj</button>`);
+    let answer = false;
+    onSheetClose = () => resolve(answer);
+    $("askOk").onclick = () => { answer = true; closeSheet(); };
+    $("askNo").onclick = () => closeSheet();
+  });
+}
+
+// ---------- ustawienia / połączenie ----------
+function openSettings() {
+  sheet(`${head("Połączenie z agentem")}
+    <p class="note">Aplikacja łączy się z agentem na Twoim komputerze przez Tailscale.</p>
+    <label class="field"><span>Adres agenta</span><input id="fUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://komputer.nazwa.ts.net" value="${esc(A.url)}"></label>
+    <label class="field"><span>Token</span><input id="fToken" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(A.token)}"></label>
+    <button class="btn" id="fSave">Połącz</button>`);
+  $("fSave").onclick = async () => {
+    A.url = $("fUrl").value.trim().replace(/\/+$/, ""); A.token = $("fToken").value.trim();
+    localStorage.setItem("agentUrl", A.url); localStorage.setItem("agentToken", A.token);
+    $("fSave").disabled = true; $("fSave").textContent = "Łączenie…";
+    try { await hello(); closeSheet(); toast("Połączono"); loadHome(); }
+    catch (e) { toast(e.message, true); $("fSave").disabled = false; $("fSave").textContent = "Połącz"; }
+  };
+}
+$("btnSettings").onclick = openSettings;
+
+async function hello() {
+  const me = await api("/api/me");
+  A.name = me.role === "owner" ? "Połączono" : me.name; setConn(true);
+  const h = new Date().getHours();
+  $("hello").textContent = (h < 5 || h >= 18 ? "Dobry wieczór" : "Dzień dobry") + (me.role === "owner" ? "" : ", " + me.name);
+}
+
+// ---------- START ----------
+function parseStatus(text) {
+  const s = {};
+  let m = text.match(/Koszyk:\s*(\d+)\s*poz\.\s*\|\s*produkty\s*([\d\s,]+zł)\s*\|\s*do zapłaty\s*([\d\s,]+zł)/);
+  if (m) { s.count = +m[1]; s.products = money(m[2]); s.toPay = money(m[3]); }
+  m = text.match(/termin:\s*([^|\n]+)/); if (m) s.slot = m[1].trim();
+  m = text.match(/brakuje\s*([\d\s,]+zł)\s*do minimum\s*([\d\s,]+zł)/); if (m) { s.missing = num(m[1]); s.min = num(m[2]); }
+  m = text.match(/💳\s*([^|\n]+)/); if (m) s.pay = m[1].trim();
+  m = text.match(/Ostatnie zamówienie:\s*(\S+)\s+(\S+)\s+(\S+)\s+([\d\s,]+zł)/); if (m) s.last = { id: m[1], date: m[2], status: m[3], total: money(m[4]) };
+  return s;
+}
+const STATUS_PL = { Invoiced: "zrealizowane", Delivered: "dostarczone", New: "nowe", Placed: "złożone", Cancelled: "anulowane", InProgress: "w realizacji", Paid: "opłacone" };
+
+loaders.home = loadHome;
+async function loadHome() {
+  $("hero").style.opacity = .7;
   try {
-    const me = await api("/api/me");
-    $("agentWho").textContent = "połączony: " + me.name;
-    cfg.hidden = true;
-  } catch (e) { $("agentWho").textContent = "niepołączony"; show(e.message, true); }
+    const r = await tool("frisco_status", { orders: 1 });
+    const s = parseStatus(r.text);
+    $("hAmount").textContent = s.toPay || "–";
+    $("hItems").textContent = s.count != null ? `${s.count} ${plural(s.count, "produkt", "produkty", "produktów")} · ${s.products}` : "Koszyk";
+    $("hSlot").textContent = !s.slot || s.slot === "brak" ? "brak terminu" : s.slot;
+    $("hPay").hidden = !s.pay; $("hPay").textContent = s.pay || "";
+    if (s.min && s.missing > 0) {
+      $("hFill").style.width = Math.min(100, ((s.min - s.missing) / s.min) * 100) + "%";
+      $("hCap").textContent = `Brakuje ${fmt(s.missing)} do minimum ${fmt(s.min)}`;
+    } else { $("hFill").style.width = "100%"; $("hCap").textContent = "Minimum zamówienia osiągnięte"; }
+    setCount(s.count || 0);
+    if (s.last) $("lastOrder").innerHTML = `<div class="av a">${ico("box")}</div><div class="body"><div class="t">Nr ${esc(s.last.id)}</div>
+      <div class="s">${esc(s.last.date)} · ${esc(STATUS_PL[s.last.status] || s.last.status)}</div></div><div class="price">${esc(s.last.total)}</div>`;
+  } catch (e) { toast(e.message, true); }
+  finally { $("hero").style.opacity = 1; }
 }
+function setCount(n) { const c = $("cartCnt"); c.textContent = n > 99 ? "99+" : n; c.classList.toggle("show", n > 0); }
+$("btnRefresh").onclick = () => { haptic(); loadHome(); };
 
-function show(text, err) { out.textContent = text; out.classList.toggle("err", !!err); out.classList.remove("muted"); }
+function fillSheet(html) { $("sheetBody").innerHTML = html; bindClose(); }
 
-let busy = false;
-async function run(name, args, after) {
-  if (busy) return;
-  busy = true; pick.innerHTML = "";
-  document.querySelectorAll(".act, .mini").forEach((b) => (b.disabled = true));
-  show("⏳ Agent pracuje…");
+$("tSlots").onclick = async () => {
+  sheet(head("Terminy dostawy") + skel(3));
   try {
-    const r = await api("/api/tool", { name, args: args || {} });
-    show(r.text || (r.ok ? "Gotowe." : "Agent zwrócił błąd."), !r.ok);
-    if (r.ok && after) after(r.text || "");
-  } catch (e) { show(e.message, true); }
-  finally { busy = false; document.querySelectorAll(".act, .mini").forEach((b) => (b.disabled = false)); }
+    const r = await tool("frisco_delivery_slots", { days: 3 });
+    const lines = r.text.split(String.fromCharCode(10));
+    const addr = (lines[0].match(/adres\s*\d+:\s*(.+?):?$/) || [])[1];
+    const days = lines.slice(1).map((l) => l.match(/•\s*(\d{4}-\d{2}-\d{2}):\s*(.+?)(?:\s*\((.+)\))?$/)).filter(Boolean);
+    const dname = (d) => new Date(d + "T12:00").toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+    fillSheet(head("Terminy dostawy") + (addr ? `<p class="note">${esc(addr)}</p>` : "") +
+      (days.length ? days.map((m) => `<div class="day"><b>${esc(dname(m[1]))}</b><div class="slots">${m[2].split(",").map((x) => `<span class="slot">${esc(x.trim())}</span>`).join("")}</div>
+        ${m[3] ? `<p class="note" style="margin-top:8px">${esc(m[3])}</p>` : ""}</div>`).join("")
+        : `<div class="empty"><div class="big b">${ico("truck")}</div><b>Brak wolnych terminów</b>w najbliższych dniach</div>`) +
+      `<p class="note">Termin rezerwujesz przy składaniu zamówienia.</p>`);
+  } catch (e) { closeSheet(); toast(e.message, true); }
+};
+
+$("tNotif").onclick = async () => {
+  sheet(head("Powiadomienia") + skel(3));
+  try {
+    const r = await tool("get_notifications");
+    const items = [];
+    for (const line of r.text.split(String.fromCharCode(10)).slice(1)) {
+      const m = line.match(/^\s*•\s*(.+?)\s*\[(\w+)\]\s*●?\s*(.+)$/);
+      if (m) items.push({ when: m[1], level: m[2], title: m[3], body: "" });
+      else if (items.length && line.trim()) { const it = items[items.length - 1]; it.body += (it.body ? " " : "") + line.trim(); }
+    }
+    const clean = (t) => t.replace(/\s*Zatwierdź w terminalu:.*$/, "").trim();
+    items.forEach((n) => { n.title = clean(n.title); n.body = clean(n.body); });
+    const kind = (l) => (/ostrzez|blad|error|warn/i.test(l) ? ["a", "alert"] : ["v", "bell"]);
+    fillSheet(head("Powiadomienia") + (items.length ? items.map((n) => { const [c, i] = kind(n.level);
+      return `<div class="ntf"><div class="av ${c}">${ico(i)}</div><div><time>${esc(n.when)}</time><b>${esc(n.title)}</b>${n.body ? `<p>${esc(n.body)}</p>` : ""}</div></div>`; }).join("")
+      : `<div class="empty"><div class="big v">${ico("bell")}</div><b>Wszystko przeczytane</b>Nic nowego od agenta.</div>`));
+  } catch (e) { closeSheet(); toast(e.message, true); }
+};
+
+$("tClear").onclick = async () => {
+  if (!(await ask("Wyczyścić koszyk?", "Wszystkie produkty zostaną usunięte z koszyka Frisco. Termin dostawy zostaje bez zmian.", "Wyczyść koszyk", true))) return;
+  try { await tool("frisco_cart_remove", { all: true, user_requested: true }); haptic(); toast("Koszyk wyczyszczony"); setCount(0); loadHome(); }
+  catch (e) { toast(e.message, true); }
+};
+
+// ---------- SZUKAJ ----------
+const SUGG = ["mleko", "chleb", "jajka", "masło", "banany", "pomidory", "kurczak", "woda"];
+function suggestions() {
+  $("results").innerHTML = `<h3 style="margin-top:8px">Popularne</h3><div class="sugg">${SUGG.map((s) => `<button data-s="${s}">${s}</button>`).join("")}</div>`;
+  $("results").querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { $("q").value = b.dataset.s; search(); }));
+}
+function parseProducts(text) {
+  return text.split(String.fromCharCode(10)).map((l) => l.match(/•\s*\[(\d+)\]\s*(.+)$/)).filter(Boolean).map((m) => {
+    const parts = m[2].split(" – ");
+    let brand = "", name = m[2], price = "", extra = "";
+    if (parts.length >= 3) { brand = parts[0]; price = parts[parts.length - 1]; name = parts.slice(1, -1).join(" – "); }
+    else if (parts.length === 2) { name = parts[0]; price = parts[1]; }
+    const pm = price.match(/^([\d\s,]+zł)(.*)$/); if (pm) { price = money(pm[1]); extra = pm[2].trim(); }
+    const old = (extra.match(/było\s*([\d\s,]+zł)/) || [])[1];
+    return { id: m[1], brand, name, price, promo: /promocja/i.test(extra), old: old ? money(old) : "" };
+  });
+}
+let searchT, searchSeq = 0;
+$("q").addEventListener("input", () => { clearTimeout(searchT); const v = $("q").value.trim(); if (!v) return suggestions(); if (v.length >= 3) searchT = setTimeout(search, 450); });
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(searchT); search(); $("q").blur(); } });
+async function search() {
+  const query = $("q").value.trim(); if (query.length < 2) return;
+  const seq = ++searchSeq;
+  $("results").innerHTML = skel(5);
+  try {
+    const r = await tool("frisco_live_search", { query, limit: 15 });
+    if (seq !== searchSeq) return;
+    const list = parseProducts(r.text);
+    if (!list.length) { $("results").innerHTML = `<div class="empty"><div class="big b">${ico("search")}</div><b>Nic nie znaleziono</b>Spróbuj innej nazwy.</div>`; return; }
+    $("results").innerHTML = `<div class="group">${list.map((p) => `<div class="row"><div class="av ${tint(p.brand || p.name)}">${esc(initials(p.brand || p.name))}</div>
+      <div class="body"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.brand)}${p.promo ? '<span class="badge">PROMO</span>' : ""}</div></div>
+      <div class="price">${esc(p.price)}${p.old ? `<div class="old">${esc(p.old)}</div>` : ""}</div>
+      <button class="add" data-id="${p.id}" data-n="${esc(p.name)}" aria-label="Dodaj do koszyka">${ico("plus")}</button></div>`).join("")}</div>`;
+    $("results").querySelectorAll(".add").forEach((b) => (b.onclick = () => addProduct(b)));
+  } catch (e) { if (seq === searchSeq) { $("results").innerHTML = ""; toast(e.message, true); } }
+}
+async function addProduct(b) {
+  if (b.disabled) return;
+  b.disabled = true; b.style.opacity = .6;
+  try {
+    await tool("frisco_shop", { items: [{ product_id: b.dataset.id, quantity: 1 }], delivery: "keep", user_requested: true });
+    haptic(); b.style.opacity = 1; b.classList.add("done"); b.innerHTML = ico("check"); toast("Dodano: " + b.dataset.n.slice(0, 40));
+    setTimeout(() => { b.classList.remove("done"); b.innerHTML = ico("plus"); b.disabled = false; }, 1400);
+  } catch (e) { b.style.opacity = 1; b.disabled = false; toast(e.message, true); }
 }
 
-function choices(items, label, onPick) {
-  pick.innerHTML = "";
-  if (items.length) out.textContent = out.textContent.split(String.fromCharCode(10))[0]; // nagłówek zostaje, pozycje – jako przyciski poniżej
-  for (const it of items) {
-    const row = document.createElement("div");
-    const t = document.createElement("span"); t.textContent = it.text;
-    const b = document.createElement("button"); b.className = "mini"; b.textContent = label; b.onclick = () => onPick(it);
-    row.append(t, b); pick.append(row);
-  }
+// ---------- KOSZYK ----------
+loaders.cart = loadCart;
+$("btnCartRefresh").onclick = () => { haptic(); loadCart(); };
+async function loadCart() {
+  $("cartBox").innerHTML = skel(4);
+  try {
+    const r = await tool("frisco_account_cart");
+    const lines = r.data?.lines || [];
+    setCount(lines.length);
+    if (!lines.length) {
+      $("cartBox").innerHTML = `<div class="empty"><div class="big g">${ico("cart")}</div><b>Koszyk jest pusty</b>Dodaj produkty z wyszukiwarki albo całą listę.
+        <button class="btn" style="margin-top:20px" id="emptyGo">Szukaj produktów</button></div>`;
+      $("emptyGo").onclick = () => go("search");
+      return;
+    }
+    const total = lines.reduce((s, l) => s + (l.total ?? (l.unitPrice ?? 0) * l.quantity), 0);
+    $("cartBox").innerHTML = `<div class="group">${lines.map((l) => `<div class="row"><div class="av ${tint(l.name || l.productId)}">${esc(initials(l.name || "?"))}</div>
+      <div class="body"><div class="t">${esc(l.name || "Produkt " + l.productId)}</div><div class="s">${l.unitPrice != null ? fmt(l.unitPrice) + " / szt." : ""}</div></div>
+      <span class="qty">× ${esc(l.quantity)}</span>
+      <button class="del" data-id="${esc(l.productId)}" data-n="${esc(l.name || "")}" aria-label="Usuń z koszyka">${ico("trash")}</button></div>`).join("")}</div>
+      <div class="total"><span>Razem produkty</span><b>${fmt(total)}</b></div>
+      <p class="note" style="margin-top:14px">Zamówienie złożysz w czacie z agentem albo w aplikacji Frisco.</p>`;
+    $("cartBox").querySelectorAll(".del").forEach((b) => (b.onclick = async () => {
+      if (!(await ask("Usunąć produkt?", b.dataset.n, "Usuń", true))) return;
+      try { await tool("frisco_cart_remove", { product_ids: [b.dataset.id], user_requested: true }); haptic(); toast("Usunięto"); loadCart(); }
+      catch (e) { toast(e.message, true); }
+    }));
+  } catch (e) { $("cartBox").innerHTML = ""; toast(e.message, true); }
 }
 
-const addToCart = (items) => ({ items, delivery: "keep", user_requested: true });
-const afterTool = {
-  frisco_saved_lists: (text) => choices(
-    [...text.matchAll(/•\s+(.+?)\s+–\s+(\d+) produkt/g)].map((m) => ({ text: m[1] + " (" + m[2] + ")", list: m[1] })),
-    "Do koszyka", (it) => confirm("Dodać listę „" + it.list + "” do koszyka?") && run("frisco_shop", { list: it.list, delivery: "keep", user_requested: true })),
-};
-document.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => run(b.dataset.tool, b.dataset.args ? JSON.parse(b.dataset.args) : {}, afterTool[b.dataset.tool])));
-$("agentClear").onclick = () => confirm("Na pewno wyczyścić cały koszyk Frisco?") && run("frisco_cart_remove", { all: true, user_requested: true });
-$("agentSearch").onsubmit = (e) => {
-  e.preventDefault();
-  const query = $("agentQ").value.trim();
-  if (query.length < 2) return;
-  run("frisco_live_search", { query, limit: 8 }, (text) => choices(
-    [...text.matchAll(/•\s+\[(\d+)\]\s+(.+)/g)].map((m) => ({ id: m[1], text: m[2] })),
-    "+ Dodaj", (it) => run("frisco_shop", addToCart([{ product_id: it.id, quantity: 1 }]))));
-};
-if (A.url && A.token) connect(); else cfg.hidden = false;
+// ---------- LISTY ----------
+loaders.lists = loadLists;
+async function loadLists() {
+  $("listsBox").innerHTML = skel(5);
+  try {
+    const r = await tool("frisco_saved_lists");
+    const lists = [...r.text.matchAll(/•\s+(.+?)\s+–\s+(\d+) produkt/g)].map((m) => ({ name: m[1], n: +m[2] }));
+    if (!lists.length) { $("listsBox").innerHTML = `<div class="empty"><div class="big g">${ico("list")}</div><b>Brak list</b>Zapisz listę na frisco.pl.</div>`; return; }
+    $("listsBox").innerHTML = lists.map((l, i) => `<button class="list-card" data-i="${i}"><div class="av ${tint(l.name)}">${esc(initials(l.name))}</div>
+      <div><div class="t">${esc(l.name)}</div><div class="s">${l.n} ${plural(l.n, "produkt", "produkty", "produktów")}</div></div><span class="pill">Do koszyka</span></button>`).join("");
+    $("listsBox").querySelectorAll(".list-card").forEach((b) => (b.onclick = async () => {
+      const l = lists[+b.dataset.i];
+      if (!(await ask(`Dodać „${l.name}”?`, `${l.n} ${plural(l.n, "produkt trafi", "produkty trafią", "produktów trafi")} do koszyka (ilości dodają się do obecnych). Termin bez zmian.`, "Dodaj do koszyka"))) return;
+      toast("Dodaję listę…");
+      try { await tool("frisco_shop", { list: l.name, delivery: "keep", user_requested: true }); haptic(); toast(`Lista „${l.name}” w koszyku`); loadHome(); }
+      catch (e) { toast(e.message, true); }
+    }));
+  } catch (e) { $("listsBox").innerHTML = ""; toast(e.message, true); }
+}
 
-// PWA: offline + instalacja
-if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
-let deferred;
-const install = document.getElementById("install");
-const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; install.style.display = "inline-block"; });
-window.addEventListener("appinstalled", () => { deferred = null; install.style.display = "none"; });
-install.onclick = async () => {
-  if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; install.style.display = "none"; return; }
-  alert("iPhone/iPad: w Safari stuknij „Udostępnij” → „Do ekranu początkowego”.");
-};
-// iOS nie wysyła beforeinstallprompt – pokaż przycisk z instrukcją ręcznej instalacji
-if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) install.style.display = "inline-block";
+// ---------- start ----------
+suggestions();
+if (A.url && A.token) hello().then(loadHome).catch((e) => { setConn(false); toast(e.message, true); });
+else { setConn(false); openSettings(); }
+
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>
 </body>
 </html>

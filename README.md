@@ -1,7 +1,7 @@
 # Agent-Frisco – ściąga (PWA)
 
-Statyczna strona z gotowymi poleceniami dla asystenta zakupów. Działa offline i instaluje się na telefonie.
-Nie ma dostępu do konta, koszyka ani żadnych danych – to tylko lista poleceń z przyciskiem **Kopiuj**.
+Aplikacja PWA Agent-Frisco na telefon: koszyk, wyszukiwanie, listy i terminy dostawy.
+Sama strona nie zawiera danych: łączy się z agentem na komputerze właściciela (Tailscale + token).
 
 Pliki są generowane z projektu `MCP-Zamowienia` (`npm run pwa:export`) – nie edytuj ich tutaj.
 

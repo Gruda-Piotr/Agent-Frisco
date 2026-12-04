@@ -1,9 +1,9 @@
-// Service worker: strona działa offline.
+// Service worker: aplikacja otwiera się offline (dane agenta wymagają połączenia).
 //  - nawigacja (HTML): najpierw sieć (świeża wersja), bez sieci – kopia z pamięci, a w ostateczności index.html,
 //  - pliki statyczne (ikony, manifest): najpierw pamięć, w tle aktualizacja,
 //  - tylko własna domena i GET – nic z zewnątrz nie jest buforowane.
 // Po każdej zmianie plików podbij CACHE_VERSION.
-const CACHE_VERSION = "v7";
+const CACHE_VERSION = "v9";
 const CACHE = `agent-frisco-${CACHE_VERSION}`;
 const APP_SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
