@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.ts.net http://127.0.0.1:5181 http://localhost:5181">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.tmecosys.com; connect-src 'self' https://*.ts.net http://127.0.0.1:5181 http://localhost:5181">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -165,7 +165,48 @@
   .toast.on { transform: translate(-50%, 0); visibility: visible; }
   .toast.err { background: var(--red); color: #fff; border-radius: 16px; }
   .toast .ico { width: 18px; height: 18px; flex: none; }
-  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+  /* Przepisy */
+  .seg { display: flex; background: var(--sep); border-radius: 12px; padding: 3px; margin-bottom: 12px; }
+  .seg button { flex: 1; height: 36px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--ink2); }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 12px; padding: 2px 16px 4px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .chips button.on { background: var(--brand); color: #fff; }
+  .chips .sep { flex: none; width: 1px; background: var(--sep); margin: 4px 2px; }
+  .weeknav { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; }
+  .weeknav b { font-size: 16px; }
+  .weeknav button { width: 36px; height: 36px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; }
+  .weeknav button .ico { width: 18px; height: 18px; }
+  .flip { transform: scaleX(-1); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rc { text-align: left; background: var(--card); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; transition: transform .12s; }
+  .rc:active { transform: scale(.97); }
+  .rc .ph { aspect-ratio: 1 / 1; background: var(--brand-soft) center / cover no-repeat; position: relative; display: grid; place-items: center; color: var(--brand); }
+  .rc .ph .ico { width: 34px; height: 34px; opacity: .6; }
+  .rc .when { position: absolute; left: 8px; top: 8px; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,.55); color: #fff; }
+  .rc .bd { padding: 10px 12px 12px; }
+  .rc .t { font-size: 15px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rc .s { font-size: 12px; color: var(--ink2); margin-top: 5px; display: flex; gap: 8px; }
+  .star { color: #f5a524; }
+  .daylbl { font-size: 15px; font-weight: 700; margin: 16px 2px 8px; text-transform: capitalize; }
+  .daylbl:first-child { margin-top: 0; }
+  .rhero { margin: -8px -16px 14px; aspect-ratio: 16 / 10; background: var(--brand-soft) center / cover no-repeat; border-radius: 24px 24px 0 0; position: relative; }
+  .rhero .x { position: absolute; right: 14px; top: 14px; background: rgba(0,0,0,.45); color: #fff; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+  .pills span { display: inline-flex; align-items: center; gap: 6px; background: var(--card); box-shadow: var(--shadow); border-radius: 999px; padding: 7px 12px; font-size: 14px; font-weight: 600; }
+  .pills .ico { width: 16px; height: 16px; color: var(--brand); }
+  .ing { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); }
+  .ing li { padding: 11px 14px; font-size: 15px; position: relative; }
+  .ing li + li { border-top: .5px solid var(--sep); }
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: st; }
+  .steps li { counter-increment: st; position: relative; padding: 0 0 14px 40px; font-size: 15px; line-height: 1.45; }
+  .steps li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft); color: var(--brand);
+    font-size: 13px; font-weight: 800; display: grid; place-items: center; }
+  .sticky-cta { position: sticky; bottom: calc(-1 * env(safe-area-inset-bottom) - 20px); padding: 12px 0 calc(env(safe-area-inset-bottom) + 8px); background: linear-gradient(transparent, var(--bg) 30%); margin-top: 8px; }
+  .link { display: block; text-align: center; color: var(--brand); font-weight: 600; font-size: 15px; padding: 12px; text-decoration: none; }
+  .tab { font-size: 10.5px; }
+  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } .grid { grid-template-columns: repeat(3, 1fr); } }
 </style>
 </head>
 <body>
@@ -185,6 +226,12 @@
   <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-chef" viewBox="0 0 24 24"><path d="M7 21h10M7 17h10v4H7z"/><path d="M7 17v-4.2A4 4 0 0 1 6.5 5a5 5 0 0 1 11 0 4 4 0 0 1-.5 7.8V17"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
 </svg>
 
 <!-- START -->
@@ -247,10 +294,24 @@
   <div id="listsBox"></div>
 </section>
 
+<!-- PRZEPISY -->
+<section class="screen" id="s-recipes">
+  <h1>Przepisy</h1>
+  <div class="seg" role="tablist">
+    <button class="on" data-src="tm">Thermomix</button>
+    <button data-src="db">Moje przepisy</button>
+  </div>
+  <div class="searchbar"><label class="sb"><svg class="ico"><use href="#i-search"/></svg>
+    <input id="rq" type="search" enterkeyhint="search" placeholder="Szukaj w Cookidoo…" autocomplete="off" aria-label="Szukaj przepisu"></label></div>
+  <div class="chips" id="rchips"></div>
+  <div id="rbox"></div>
+</section>
+
 <nav class="tabbar" aria-label="Nawigacja">
   <button class="tab on" data-tab="home"><svg class="ico"><use href="#i-home"/></svg>Start</button>
   <button class="tab" data-tab="search"><svg class="ico"><use href="#i-search"/></svg>Szukaj</button>
   <button class="tab" data-tab="cart"><svg class="ico"><use href="#i-cart"/></svg><span class="cnt" id="cartCnt">0</span>Koszyk</button>
+  <button class="tab" data-tab="recipes"><svg class="ico"><use href="#i-chef"/></svg>Przepisy</button>
   <button class="tab" data-tab="lists"><svg class="ico"><use href="#i-list"/></svg>Listy</button>
 </nav>
 
@@ -540,6 +601,182 @@ async function loadLists() {
       catch (e) { toast(e.message, true); }
     }));
   } catch (e) { $("listsBox").innerHTML = ""; toast(e.message, true); }
+}
+
+// ---------- PRZEPISY ----------
+const MEALS = { sniadanie: "Śniadanie", obiad: "Obiad", kolacja: "Kolacja", lunchbox: "Lunchbox", przekaska: "Przekąska", owoce: "Owoce" };
+const DIFF = { easy: "łatwy", medium: "średni", advanced: "trudny" };
+const R = { src: "tm", view: "kalendarz", week: 0, meal: "all", cats: null, db: null, seq: 0 };
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function weekOf(offset) {
+  const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset * 7);
+  const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+  const f = (x, m) => x.toLocaleDateString("pl-PL", m ? { day: "numeric", month: "long" } : { day: "numeric" });
+  const label = offset === 0 ? "Ten tydzień" : offset === 1 ? "Przyszły tydzień" : offset === -1 ? "Poprzedni tydzień" : "";
+  return { day: iso(d), label, range: mon.getMonth() === sun.getMonth() ? `${f(mon)}–${f(sun, 1)}` : `${f(mon, 1)} – ${f(sun, 1)}` };
+}
+
+loaders.recipes = () => { renderChips(); loadRecipes(); };
+document.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => {
+  if (R.src === b.dataset.src) return;
+  R.src = b.dataset.src;
+  document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
+  $("rq").value = ""; $("rq").placeholder = R.src === "tm" ? "Szukaj w Cookidoo…" : "Szukaj w moich przepisach…";
+  renderChips(); loadRecipes();
+}));
+
+async function renderChips() {
+  const box = $("rchips");
+  if (R.src === "db") {
+    box.innerHTML = [["all", "Wszystkie"], ...Object.entries(MEALS)].map(([k, v]) => `<button data-meal="${k}" class="${R.meal === k ? "on" : ""}">${v}</button>`).join("");
+    box.querySelectorAll("button").forEach((b) => (b.onclick = () => { R.meal = b.dataset.meal; renderChips(); renderDb(); }));
+    return;
+  }
+  if (!R.cats) {
+    try { R.cats = (await tool("cookidoo_browse", { view: "kategorie" })).data?.categories || []; } catch { R.cats = []; }
+  }
+  const items = [["kalendarz", "Kalendarz"], ["zapisane", "Zapisane"], ...R.cats.map((c) => ["cat:" + c.id, c.name])];
+  box.innerHTML = items.map(([k, v], i) => (i === 2 ? '<span class="sep"></span>' : "") + `<button data-v="${esc(k)}" class="${R.view === k ? "on" : ""}">${esc(v)}</button>`).join("");
+  box.querySelectorAll("button").forEach((b) => (b.onclick = () => { R.view = b.dataset.v; $("rq").value = ""; renderChips(); loadRecipes(); }));
+}
+
+let rqT;
+$("rq").addEventListener("input", () => {
+  clearTimeout(rqT);
+  if (R.src === "db") return renderDb();
+  const v = $("rq").value.trim();
+  if (!v) { if (R.view === "search") { R.view = "kalendarz"; renderChips(); loadRecipes(); } return; }
+  if (v.length >= 3) rqT = setTimeout(() => { R.view = "search"; renderChips(); loadRecipes(); }, 500);
+});
+$("rq").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault(); $("rq").blur(); clearTimeout(rqT);
+  if (R.src === "tm" && $("rq").value.trim().length >= 2) { R.view = "search"; renderChips(); loadRecipes(); }
+});
+
+const gridSkel = () => `<div class="grid">${Array.from({ length: 4 }, () => `<div class="rc"><div class="ph sk"></div><div class="bd"><div class="sk" style="height:13px;width:85%"></div><div class="sk" style="height:10px;width:45%;margin-top:8px"></div></div></div>`).join("")}</div>`;
+const fmtK = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(".", ",") + " tys." : n);
+function card(c) {
+  const bg = c.image ? ` style="background-image:url('${esc(encodeURI(c.image))}')"` : "";
+  const meta = [c.minutes ? `${ico("clock").replace('class="ico"', 'class="ico" style="width:13px;height:13px;display:inline;vertical-align:-2px"')} ${c.minutes} min` : "",
+    c.rating ? `<span><span class="star">★</span> ${String(c.rating).replace(".", ",")}${c.ratings ? ` (${fmtK(c.ratings)})` : ""}</span>` : ""].filter(Boolean).join("");
+  return `<button class="rc" data-ck="${esc(c.id)}"><div class="ph"${bg}>${c.image ? "" : ico("chef")}</div>
+    <div class="bd"><div class="t">${esc(c.name)}</div>${meta ? `<div class="s">${meta}</div>` : ""}</div></button>`;
+}
+const bindCards = (root) => root.querySelectorAll("[data-ck]").forEach((b) => (b.onclick = () => openCk(b.dataset.ck)));
+
+async function loadRecipes() {
+  const seq = ++R.seq, box = $("rbox");
+  if (R.src === "db") return loadDb();
+  const w = weekOf(R.week);
+  const nav = R.view === "kalendarz" ? `<div class="weeknav"><button id="wPrev" aria-label="Poprzedni tydzień"><svg class="ico flip"><use href="#i-chev"/></svg></button>
+    <div style="text-align:center"><b>${esc(w.label || w.range)}</b>${w.label ? `<div class="note" style="margin:0">${esc(w.range)}</div>` : ""}</div>
+    <button id="wNext" aria-label="Następny tydzień"><svg class="ico"><use href="#i-chev"/></svg></button></div>` : "";
+  box.innerHTML = nav + gridSkel();
+  const bindNav = () => { if (!nav) return; $("wPrev").onclick = () => { R.week--; loadRecipes(); }; $("wNext").onclick = () => { R.week++; loadRecipes(); }; };
+  bindNav();
+  try {
+    const args = R.view === "kalendarz" ? { view: "kalendarz", day: w.day } : R.view === "zapisane" ? { view: "zapisane" }
+      : R.view === "search" ? { view: "szukaj", query: $("rq").value.trim() } : { view: "kategoria", category: R.view.slice(4) };
+    const r = await tool("cookidoo_browse", args);
+    if (seq !== R.seq) return;
+    const list = r.data?.recipes || [];
+    if (!list.length) {
+      box.innerHTML = nav + (R.view === "kalendarz"
+        ? `<div class="empty"><div class="big g">${ico("cal")}</div><b>Pusty kalendarz</b>Zaplanuj przepisy w Cookidoo – pojawią się tutaj.</div>`
+        : `<div class="empty"><div class="big g">${ico("chef")}</div><b>Brak przepisów</b>${R.view === "search" ? "Spróbuj innej nazwy." : ""}</div>`);
+      return bindNav();
+    }
+    if (R.view === "kalendarz") {
+      const days = [...new Set(list.map((c) => c.day || ""))];
+      const dn = (d) => (d ? new Date(d + "T12:00").toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" }) : "");
+      box.innerHTML = nav + days.map((d) => `<div class="daylbl">${esc(dn(d))}</div><div class="grid">${list.filter((c) => (c.day || "") === d).map(card).join("")}</div>`).join("") +
+        `<button class="btn" id="weekCart" style="margin-top:18px">Składniki z tygodnia do koszyka</button>`;
+      const ids = [...new Set(list.map((c) => c.id))];
+      $("weekCart").onclick = async () => {
+        if (!(await ask("Zakupy na tydzień?", `Składniki ${ids.length} ${plural(ids.length, "przepisu", "przepisów", "przepisów")} z kalendarza trafią do koszyka Frisco (agent dobierze produkty). Termin bez zmian.`, "Dodaj do koszyka"))) return;
+        toast("Dobieram produkty…");
+        try {
+          await tool("frisco_shop", { cookidoo: R.week === 0 ? "tydzien" : ids.slice(0, 10), delivery: "keep", user_requested: true });
+          haptic(); toast("Składniki w koszyku"); loadHome();
+        } catch (e) { toast(e.message, true); }
+      };
+    } else box.innerHTML = `<div class="grid">${list.map(card).join("")}</div>`;
+    bindNav(); bindCards(box);
+  } catch (e) { if (seq === R.seq) { box.innerHTML = nav; bindNav(); toast(e.message, true); } }
+}
+
+async function openCk(id) {
+  sheet(head("Przepis") + skel(4));
+  try {
+    const r = (await tool("cookidoo_browse", { view: "przepis", id })).data?.recipe;
+    if (!r) throw new Error("Nie znaleziono przepisu.");
+    showRecipe({
+      title: r.name, image: r.image, link: r.url, linkLabel: "Otwórz w Cookidoo",
+      pills: [r.minutes && ["clock", `${r.minutes} min${r.activeMinutes ? ` (aktywnie ${r.activeMinutes})` : ""}`], r.servings && ["users", `${r.servings} ${plural(r.servings, "porcja", "porcje", "porcji")}`],
+        r.difficulty && ["gauge", DIFF[r.difficulty] || r.difficulty]].filter(Boolean),
+      ingredients: r.ingredients, steps: r.steps,
+      cart: { cookidoo: [r.id] },
+    });
+  } catch (e) { closeSheet(); toast(e.message, true); }
+}
+
+function showRecipe(x) {
+  const top = x.image ? `<div class="rhero" style="background-image:url('${esc(encodeURI(x.image))}')"><button class="x" data-close aria-label="Zamknij">${ico("x")}</button></div>` : "";
+  fillSheet(top + (x.image ? `<h2>${esc(x.title)}</h2>` : head(x.title)) +
+    (x.pills.length ? `<div class="pills">${x.pills.map(([i, t]) => `<span>${ico(i)}${esc(t)}</span>`).join("")}</div>` : "") +
+    (x.ingredients.length ? `<h3 style="margin-top:6px">Składniki</h3><ul class="ing">${x.ingredients.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : "") +
+    (x.steps.length ? `<h3>Przygotowanie</h3><ol class="steps">${x.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : "") +
+    (x.link ? `<a class="link" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.linkLabel)} ↗</a>` : "") +
+    `<div class="sticky-cta"><button class="btn" id="rCart">Składniki do koszyka</button></div>`);
+  $("rCart").onclick = async () => {
+    const args = { ...x.cart, delivery: "keep", user_requested: true };
+    if (!(await ask("Składniki do koszyka?", `Agent dobierze produkty Frisco do przepisu „${x.title}” (pomija przyprawy i zapasy kuchenne). Termin bez zmian.`, "Dodaj do koszyka"))) return;
+    toast("Dobieram produkty…");
+    try { await tool("frisco_shop", args); haptic(); toast("Składniki w koszyku"); loadHome(); }
+    catch (e) { toast(e.message, true); }
+  };
+}
+
+async function loadDb() {
+  if (R.db) return renderDb();
+  $("rbox").innerHTML = skel(6);
+  try { R.db = (await tool("list_recipes")).data?.recipes || []; renderDb(); }
+  catch (e) { $("rbox").innerHTML = ""; toast(e.message, true); }
+}
+function renderDb() {
+  if (R.src !== "db" || !R.db) return;
+  const q = $("rq").value.trim().toLowerCase();
+  const list = R.db.filter((r) => (R.meal === "all" || r.mealType === R.meal) && (!q || r.name.toLowerCase().includes(q) || (r.tags || []).some((t) => t.includes(q))))
+    .sort((a, b) => a.name.localeCompare(b.name, "pl"));
+  if (!list.length) { $("rbox").innerHTML = `<div class="empty"><div class="big g">${ico("chef")}</div><b>Brak przepisów</b>Zmień filtr albo frazę.</div>`; return; }
+  const shown = list.slice(0, 150);
+  $("rbox").innerHTML = `<p class="note">${list.length} ${plural(list.length, "przepis", "przepisy", "przepisów")}${list.length > shown.length ? " – pokazuję 150, zawęź wyszukiwanie" : ""}</p>
+    <div class="group">${shown.map((r) => `<div class="row" data-db="${r.id}" role="button" tabindex="0"><div class="av ${tint(r.name)}">${esc(initials(r.name))}</div>
+    <div class="body"><div class="t">${esc(r.name)}</div><div class="s">${esc(MEALS[r.mealType] || "")}${r.tags?.length ? " · " + esc(r.tags.join(", ")) : ""}</div></div>
+    <svg class="ico" style="width:18px;height:18px;color:var(--ink3)"><use href="#i-chev"/></svg></div>`).join("")}</div>`;
+  $("rbox").querySelectorAll("[data-db]").forEach((b) => (b.onclick = () => openDb(+b.dataset.db)));
+}
+async function openDb(id) {
+  sheet(head("Przepis") + skel(4));
+  try {
+    const r = (await tool("list_recipes", { recipe_id: id })).data?.recipe;
+    if (!r) throw new Error("Nie znaleziono przepisu.");
+    const q = (i) => {
+      let n = i.quantity, u = i.unit || "";
+      if (n >= 1000 && (u === "g" || u === "ml")) { n /= 1000; u = u === "g" ? "kg" : "l"; }
+      return n ? `${String(Math.round(n * 100) / 100).replace(".", ",")} ${u}`.trim() + " " : "";
+    };
+    showRecipe({
+      title: r.name, image: null, link: r.url, linkLabel: "Przepis online",
+      pills: [r.prepMinutes && ["clock", `${r.prepMinutes} min`], r.servings && ["users", `${r.servings} ${plural(r.servings, "porcja", "porcje", "porcji")}`],
+        ["chef", MEALS[r.mealType] || r.mealType]].filter(Boolean),
+      ingredients: (r.ingredients || []).map((i) => q(i) + (i.ingredient?.name ?? i.name ?? "")),
+      steps: String(r.instructions || "").split(/\n+|(?<=\.)\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ])/).map((s) => s.trim()).filter((s) => s.length > 2),
+      cart: { recipe: r.id },
+    });
+  } catch (e) { closeSheet(); toast(e.message, true); }
 }
 
 // ---------- start ----------
