@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.ts.net http://127.0.0.1:5181 http://localhost:5181">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -71,6 +71,26 @@
   .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; }
   #install { display: none; }
   footer { padding: 0 16px 32px; font-size: .85rem; }
+  .agent { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; }
+  .agent h2 { display: flex; align-items: center; gap: 8px; }
+  .agent h2 .muted { font-weight: 400; font-size: .85rem; }
+  .icon-btn { margin-left: auto; font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 4px 10px; cursor: pointer; }
+  .actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; }
+  .act { font: inherit; font-size: .92rem; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 10px; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+  .act.danger { background: var(--warn-soft); color: var(--warn); }
+  .act:disabled, .mini:disabled { opacity: .5; }
+  .row { display: flex; gap: 8px; margin: 8px 0; }
+  .row input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .cfg { display: grid; gap: 6px; margin: 8px 0 12px; }
+  .cfg[hidden] { display: none; }
+  .cfg label { font-size: .85rem; color: var(--muted); }
+  .cfg input { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .out { white-space: pre-wrap; margin: 10px 0 0; padding: 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: .92rem; min-height: 2.5em; }
+  .out.err { border-color: var(--warn); color: var(--warn); }
+  .pick { display: grid; gap: 6px; margin-top: 8px; }
+  .pick div { display: flex; gap: 8px; align-items: center; }
+  .pick span { flex: 1; font-size: .9rem; }
+  .mini { flex: none; font: inherit; font-size: .85rem; font-weight: 600; border: 0; border-radius: 10px; padding: 7px 12px; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
 </style>
 </head>
 <body>
@@ -84,6 +104,30 @@
 </header>
 
 <main class="wrap">
+  <section id="agent" class="agent" data-static>
+    <h2>Agent <span id="agentWho" class="muted">niepołączony</span><button id="agentCfgBtn" class="icon-btn" aria-label="Ustawienia połączenia">⚙︎</button></h2>
+    <div id="agentCfg" class="cfg" hidden>
+      <label for="agentUrl">Adres bramki (z Tailscale, np. https://komputer.nazwa.ts.net)</label>
+      <input id="agentUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://….ts.net">
+      <label for="agentToken">Token (z npm run gateway)</label>
+      <input id="agentToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="agentSave" class="act">Zapisz i połącz</button>
+    </div>
+    <div class="actions">
+      <button class="act" data-tool="frisco_status">🧾 Koszyk i stan</button>
+      <button class="act" data-tool="frisco_saved_lists">📝 Moje listy</button>
+      <button class="act" data-tool="frisco_delivery_slots" data-args='{"days":3}'>🚚 Terminy dostawy</button>
+      <button class="act" data-tool="get_notifications">🔔 Powiadomienia</button>
+      <button class="act danger" id="agentClear">🗑️ Wyczyść koszyk</button>
+    </div>
+    <form id="agentSearch" class="row">
+      <input id="agentQ" type="search" placeholder="Szukaj produktu, np. masło" autocomplete="off" aria-label="Szukaj produktu">
+      <button class="mini" type="submit">Szukaj</button>
+    </form>
+    <div id="agentOut" class="out muted" aria-live="polite">Kliknij polecenie. Zmiany w koszyku – bez zmiany terminu dostawy.</div>
+    <div id="agentPick" class="pick"></div>
+  </section>
+
   <section id="prompts" aria-live="polite"></section>
   <p id="none" class="muted empty">Brak pasujących poleceń.</p>
 
@@ -255,6 +299,83 @@ async function copy(text, btn) {
 q.addEventListener("input", render);
 renderTabs();
 render();
+
+// Agent: połączenie z bramką na komputerze (npm run gateway) przez Tailscale
+const A = { url: localStorage.getItem("agentUrl") || "", token: localStorage.getItem("agentToken") || "" };
+const $ = (id) => document.getElementById(id);
+const out = $("agentOut"), pick = $("agentPick"), cfg = $("agentCfg");
+$("agentUrl").value = A.url; $("agentToken").value = A.token;
+$("agentCfgBtn").onclick = () => { cfg.hidden = !cfg.hidden; };
+$("agentSave").onclick = () => {
+  A.url = $("agentUrl").value.trim().replace(/\/+$/, ""); A.token = $("agentToken").value.trim();
+  localStorage.setItem("agentUrl", A.url); localStorage.setItem("agentToken", A.token);
+  connect();
+};
+
+async function api(path, body) {
+  if (!A.url || !A.token) { cfg.hidden = false; throw new Error("Wpisz adres bramki i token (⚙︎)."); }
+  let res;
+  try {
+    res = await fetch(A.url + path, { method: body ? "POST" : "GET", headers: { authorization: "Bearer " + A.token, ...(body ? { "content-type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined });
+  } catch { throw new Error("Brak połączenia z agentem. Czy Tailscale jest włączony na telefonie, a komputer i bramka działają?"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Błąd " + res.status);
+  return data;
+}
+
+async function connect() {
+  try {
+    const me = await api("/api/me");
+    $("agentWho").textContent = "połączony: " + me.name;
+    cfg.hidden = true;
+  } catch (e) { $("agentWho").textContent = "niepołączony"; show(e.message, true); }
+}
+
+function show(text, err) { out.textContent = text; out.classList.toggle("err", !!err); out.classList.remove("muted"); }
+
+let busy = false;
+async function run(name, args, after) {
+  if (busy) return;
+  busy = true; pick.innerHTML = "";
+  document.querySelectorAll(".act, .mini").forEach((b) => (b.disabled = true));
+  show("⏳ Agent pracuje…");
+  try {
+    const r = await api("/api/tool", { name, args: args || {} });
+    show(r.text || (r.ok ? "Gotowe." : "Agent zwrócił błąd."), !r.ok);
+    if (r.ok && after) after(r.text || "");
+  } catch (e) { show(e.message, true); }
+  finally { busy = false; document.querySelectorAll(".act, .mini").forEach((b) => (b.disabled = false)); }
+}
+
+function choices(items, label, onPick) {
+  pick.innerHTML = "";
+  if (items.length) out.textContent = out.textContent.split(String.fromCharCode(10))[0]; // nagłówek zostaje, pozycje – jako przyciski poniżej
+  for (const it of items) {
+    const row = document.createElement("div");
+    const t = document.createElement("span"); t.textContent = it.text;
+    const b = document.createElement("button"); b.className = "mini"; b.textContent = label; b.onclick = () => onPick(it);
+    row.append(t, b); pick.append(row);
+  }
+}
+
+const addToCart = (items) => ({ items, delivery: "keep", user_requested: true });
+const afterTool = {
+  frisco_saved_lists: (text) => choices(
+    [...text.matchAll(/•\s+(.+?)\s+–\s+(\d+) produkt/g)].map((m) => ({ text: m[1] + " (" + m[2] + ")", list: m[1] })),
+    "Do koszyka", (it) => confirm("Dodać listę „" + it.list + "” do koszyka?") && run("frisco_shop", { list: it.list, delivery: "keep", user_requested: true })),
+};
+document.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => run(b.dataset.tool, b.dataset.args ? JSON.parse(b.dataset.args) : {}, afterTool[b.dataset.tool])));
+$("agentClear").onclick = () => confirm("Na pewno wyczyścić cały koszyk Frisco?") && run("frisco_cart_remove", { all: true, user_requested: true });
+$("agentSearch").onsubmit = (e) => {
+  e.preventDefault();
+  const query = $("agentQ").value.trim();
+  if (query.length < 2) return;
+  run("frisco_live_search", { query, limit: 8 }, (text) => choices(
+    [...text.matchAll(/•\s+\[(\d+)\]\s+(.+)/g)].map((m) => ({ id: m[1], text: m[2] })),
+    "+ Dodaj", (it) => run("frisco_shop", addToCart([{ product_id: it.id, quantity: 1 }]))));
+};
+if (A.url && A.token) connect(); else cfg.hidden = false;
 
 // PWA: offline + instalacja
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
