@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent-Frisco – ściąga</title>
+<meta name="description" content="Gotowe polecenia i instrukcja obsługi asystenta zakupów Agent-Frisco.">
+<meta name="theme-color" content="#1f7a4d" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1a14" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Agent-Frisco">
+<style>
+  :root {
+    --bg: #f6f7f4; --surface: #ffffff; --ink: #18211c; --muted: #5d6a62; --line: #e1e6e0;
+    --accent: #1f7a4d; --accent-ink: #ffffff; --accent-soft: #e3f1e9; --warn: #8a5a00; --warn-soft: #fff4dc;
+    --radius: 14px; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1a14; --surface: #16231b; --ink: #e8efe9; --muted: #9db0a3; --line: #26382d;
+      --accent: #46b97c; --accent-ink: #08130c; --accent-soft: #1d3527; --warn: #ffcf70; --warn-soft: #2e2715; --shadow: none; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink);
+    padding-bottom: env(safe-area-inset-bottom); }
+  header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line); padding: calc(env(safe-area-inset-top) + 12px) 16px 10px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 1.25rem; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 28px; height: 28px; }
+  .search { width: 100%; font: inherit; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  nav { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+  nav button { flex: none; font: inherit; font-size: .9rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  nav button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  main { padding: 16px; }
+  section { margin: 0 0 28px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .muted { color: var(--muted); }
+  .cards { display: grid; gap: 10px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 12px 12px 14px;
+    display: flex; gap: 10px; align-items: flex-start; }
+  .card p { margin: 0; flex: 1; white-space: pre-wrap; }
+  .card small { display: block; color: var(--muted); margin-top: 4px; }
+  .copy { flex: none; font: inherit; font-size: .85rem; border: 0; border-radius: 10px; padding: 8px 12px; background: var(--accent-soft); color: var(--accent); cursor: pointer; font-weight: 600; }
+  .copy.done { background: var(--accent); color: var(--accent-ink); }
+  .rules { background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); border-radius: var(--radius); padding: 12px 16px; }
+  .rules li { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: .85rem; color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  code { font: .9em ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--accent-soft); padding: 1px 6px; border-radius: 6px; }
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px 10px 48px; position: relative; }
+  .steps li::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); font-size: .8rem; font-weight: 700; display: grid; place-items: center; }
+  .empty { display: none; }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%) translateY(12px);
+    background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; transition: transform .2s, opacity .2s; font-size: .9rem;
+    opacity: 0; visibility: hidden; pointer-events: none; }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; }
+  #install { display: none; }
+  footer { padding: 0 16px 32px; font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1><img src="icon.svg" alt="">Agent-Frisco <span class="muted" style="font-weight:400;font-size:.9rem">ściąga</span>
+      <button id="install" class="copy" style="margin-left:auto">Zainstaluj</button></h1>
+    <input id="q" class="search" type="search" placeholder="Szukaj polecenia, np. termin, zamienniki, przepis…" autocomplete="off" aria-label="Szukaj polecenia">
+    <nav id="tabs" aria-label="Kategorie"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="prompts" aria-live="polite"></section>
+  <p id="none" class="muted empty">Brak pasujących poleceń.</p>
+
+  <section data-static>
+    <h2>Zasady (zawsze)</h2>
+    <ul class="rules">
+      <li>Zamówienie składa się tylko po Twoim <b>„tak”</b> na podsumowanie z dokładną kwotą (zapasowo: kod z telefonu lub <code>npm run approve</code>).</li>
+      <li>Płatność tylko na Twoje „zapłać” i „tak” na kwotę i kartę (typ + 4 cyfry); bank potwierdzasz sam. Albo frisco.pl → Historia zamówień → „Zapłać”. Asystent nie widzi kart ani kodów BLIK.</li>
+      <li>Przed każdą zmianą koszyka pada pytanie o termin: <b>z wyprzedzeniem</b> / <b>najszybsza</b> / <b>bez zmian</b>.</li>
+      <li>Autopilot niczego nie zamawia, nie rezerwuje, nie akceptuje i nie płaci – przygotowuje i przypomina (sesja, nieopłacone zamówienia).</li>
+      <li>Zapasy uzupełniają się wyłącznie z prawdziwych zamówień Frisco.</li>
+    </ul>
+  </section>
+
+  <section data-static>
+    <h2>Tydzień w praktyce</h2>
+    <ol class="steps">
+      <li><b>Sobota 8:00</b> – autopilot układa jadłospis, listę i koszyk z cenami Frisco, pilnuje budżetu i wysyła powiadomienie.</li>
+      <li>Przeglądasz: „Pokaż koszyk autopilota i budżet”, poprawiasz.</li>
+      <li>Zatwierdzasz: <code>npm run approve</code> (albo kodem z telefonu).</li>
+      <li>„Dodaj zatwierdzone zamówienie do koszyka Frisco” → wybierasz termin 1 / 2 / 3.</li>
+      <li>„Zamawiamy za … zł” → „tak”, potem „Zapłać” → „tak” (zapisana karta). Albo zamawiasz sam w aplikacji Frisco i płacisz.</li>
+      <li>„Zamówiłem” → wydatek w budżecie, zapasy z zamówienia.</li>
+    </ol>
+  </section>
+
+  <section data-static>
+    <h2>Ile co trwa</h2>
+    <table>
+      <thead><tr><th>Operacja</th><th class="num">Czas</th></tr></thead>
+      <tbody>
+        <tr><td>Wyszukiwanie w katalogu</td><td class="num">0,02 s</td></tr>
+        <tr><td>Wyszukiwanie na koncie, odczyt koszyka</td><td class="num">0,05 s</td></tr>
+        <tr><td>Pytanie o termin przed koszykiem</td><td class="num">~1 s (powtórnie: natychmiast)</td></tr>
+        <tr><td>Terminy na 7 dni</td><td class="num">~1,3–1,7 s</td></tr>
+        <tr><td>Jadłospis 7 dni</td><td class="num">~2,7 s</td></tr>
+        <tr><td>Lista zakupów z jadłospisu</td><td class="num">~0,9 s</td></tr>
+        <tr><td>Odpowiedź w czacie (z „myśleniem” asystenta)</td><td class="num">kilka–kilkanaście s</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">Pomiar: <code>npm run bench</code> (bez zmian w koszyku). Najwięcej czasu oszczędza jedno polecenie zamiast kilku.</p>
+  </section>
+
+  <section data-static>
+    <h2>Terminal</h2>
+    <table>
+      <tbody>
+        <tr><td><code>npm run approve</code></td><td>zatwierdzenie zamówienia</td></tr>
+        <tr><td><code>npm run approval-codes</code></td><td>kody zatwierdzania na telefon</td></tr>
+        <tr><td><code>npm run placed</code></td><td>„złożyłem” – budżet + zapasy</td></tr>
+        <tr><td><code>npm run frisco -- login</code></td><td>logowanie do Frisco (też po powiadomieniu „zaloguj się”)</td></tr>
+        <tr><td><code>npm run autopilot -- status</code></td><td>stan autopilota</td></tr>
+        <tr><td><code>npm run autopilot -- check</code></td><td>kontrola dzienna od razu (kopia bazy, sesja, nieopłacone)</td></tr>
+        <tr><td><code>npm run bench</code></td><td>test wydajności</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<footer class="wrap muted">Działa offline po pierwszym otwarciu. Polecenia wklejasz do czatu Claude z wtyczką Agent-Frisco.</footer>
+<div id="toast" class="toast" role="status">Skopiowano</div>
+
+<script>
+const PROMPTS = [
+  { cat: "Na start", text: "Wyczyść koszyk, dodaj listę „Ola”, najszybszy termin i złóż zamówienie.", note: "Jedno polecenie = najszybciej; potem Twoje „tak”" },
+  { cat: "Na start", text: "Pokaż mój koszyk Frisco i kwotę do zapłaty." },
+  { cat: "Na start", text: "Co dziś wymaga mojej uwagi? Pokaż powiadomienia i stan autopilota." },
+  { cat: "Na start", text: "Zapłać za zamówienie.", note: "Zapisana karta: kwota i karta → Twoje „tak” → ewentualnie bank" },
+
+  { cat: "Koszyk", text: "Pokaż zapisane listy zakupowe." },
+  { cat: "Koszyk", text: "Wyczyść koszyk i dodaj listę „Ola”." },
+  { cat: "Koszyk", text: "Znajdź zamienniki dla wszystkich niedostępnych produktów w koszyku.", note: "Podgląd – bez zmian" },
+  { cat: "Koszyk", text: "Podmień niedostępne produkty na zamienniki, najszybszy termin.", note: "Zapis w koszyku" },
+  { cat: "Koszyk", text: "Ile brakuje do darmowej dostawy? Zaproponuj, co dobrać z listy „Częste”." },
+  { cat: "Koszyk", text: "Zapisz obecny koszyk jako listę „Święta 2026”." },
+  { cat: "Koszyk", text: "Wyczyść koszyk i dodaj zamówienie z [DATA], bez zmiany terminu.", note: "Zamów ponownie – jedno wywołanie" },
+  { cat: "Koszyk", text: "Włącz pełny tryb narzędzi.", note: "Jadłospis, przepisy, zapasy, adresy; powrót: „Wróć do trybu zakupy”" },
+
+  { cat: "Termin i zamówienie", text: "Pokaż terminy dostawy na jutro i pojutrze." },
+  { cat: "Termin i zamówienie", text: "Zarezerwuj najszybszy możliwy termin." },
+  { cat: "Termin i zamówienie", text: "Zarezerwuj termin z wyprzedzeniem." },
+  { cat: "Termin i zamówienie", text: "Ustaw preferencje dostawy: sobota 9–12, a jeśli brak – niedziela 9–12, minimum 24 h wcześniej." },
+  { cat: "Termin i zamówienie", text: "Włącz stałą zgodę na regulamin Frisco." },
+  { cat: "Termin i zamówienie", text: "Zamawiamy – potwierdzam kwotę [KWOTA] zł.", note: "Wpisz kwotę z koszyka" },
+  { cat: "Termin i zamówienie", text: "Zapłać za zamówienie zapisaną kartą.", note: "Po „tak” – link do banku, jeśli wymaga" },
+  { cat: "Termin i zamówienie", text: "Zamówiłem w aplikacji, zapisz zamówienie i uzupełnij zapasy." },
+
+  { cat: "Produkty", text: "Wyszukaj jogurt naturalny bez laktozy do 5 zł.", note: "Katalog – szybko" },
+  { cat: "Produkty", text: "Sprawdź na koncie aktualną cenę i dostępność awokado.", note: "Ceny dla Twojego adresu" },
+  { cat: "Produkty", text: "Ustaw mleko Piątnica 2% jako ulubione dla składnika „mleko”.", note: "Przepisy będą kupować ten produkt" },
+  { cat: "Produkty", text: "Pokaż historię cen masła." },
+  { cat: "Produkty", text: "Pokaż, co kupujemy regularnie." },
+
+  { cat: "Przepisy", text: "Pokaż przepisy na obiad." },
+  { cat: "Przepisy", text: "Pokaż przepis nr [NUMER] ze składnikami." },
+  { cat: "Przepisy", text: "Dodaj przepis: Leczo z cukinią, obiad, 4 porcje, 40 min.\nSkładniki: cukinia 600 g, papryka 400 g, cebula 150 g, kiełbasa 300 g, passata pomidorowa 500 g.\nPrzygotowanie: …" },
+  { cat: "Przepisy", text: "Wygeneruj jadłospis na przyszły tydzień bez ryb, wariant 2." },
+  { cat: "Przepisy", text: "Pokaż lunchboxy szkolne na ten tydzień." },
+  { cat: "Przepisy", text: "Zrób listę zakupów z jadłospisu." },
+
+  { cat: "Zapasy i budżet", text: "Pokaż zapasy, które kończą się w ciągu 3 dni." },
+  { cat: "Zapasy i budżet", text: "Mam w domu 2 l mleka i 10 jajek – zapisz." },
+  { cat: "Zapasy i budżet", text: "Wyzeruj zapasy i wczytaj ostatnie zamówienie Frisco." },
+  { cat: "Zapasy i budżet", text: "Pokaż budżet tygodnia i gdzie najwięcej wydajemy." },
+  { cat: "Zapasy i budżet", text: "Zaproponuj oszczędności, żeby zmieścić się w 450 zł." },
+];
+
+const cats = ["Wszystkie", ...new Set(PROMPTS.map((p) => p.cat))];
+const tabs = document.getElementById("tabs");
+const box = document.getElementById("prompts");
+const q = document.getElementById("q");
+let active = "Wszystkie";
+
+const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
+
+function renderTabs() {
+  tabs.innerHTML = "";
+  for (const c of cats) {
+    const b = document.createElement("button");
+    b.textContent = c;
+    b.setAttribute("aria-pressed", String(c === active));
+    b.onclick = () => { active = c; renderTabs(); render(); };
+    tabs.append(b);
+  }
+}
+
+function render() {
+  const term = norm(q.value.trim());
+  const list = PROMPTS.filter((p) => (active === "Wszystkie" || p.cat === active) && (!term || norm(p.text + " " + p.cat + " " + (p.note ?? "")).includes(term)));
+  box.innerHTML = "";
+  const groups = [...new Set(list.map((p) => p.cat))];
+  for (const g of groups) {
+    const h = document.createElement("h2");
+    h.textContent = g;
+    const wrap = document.createElement("div");
+    wrap.className = "cards";
+    for (const p of list.filter((x) => x.cat === g)) {
+      const card = document.createElement("div");
+      card.className = "card";
+      const t = document.createElement("p");
+      t.textContent = p.text;
+      if (p.note) { const s = document.createElement("small"); s.textContent = p.note; t.append(s); }
+      const btn = document.createElement("button");
+      btn.className = "copy";
+      btn.textContent = "Kopiuj";
+      btn.setAttribute("aria-label", "Kopiuj polecenie");
+      btn.onclick = () => copy(p.text, btn);
+      card.append(t, btn);
+      wrap.append(card);
+    }
+    const sec = document.createElement("section");
+    sec.append(h, wrap);
+    box.append(sec);
+  }
+  document.getElementById("none").style.display = list.length ? "none" : "block";
+  for (const s of document.querySelectorAll("[data-static]")) s.hidden = !!term;
+}
+
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  btn.textContent = "✓"; btn.classList.add("done");
+  const toast = document.getElementById("toast"); toast.classList.add("show");
+  setTimeout(() => { btn.textContent = "Kopiuj"; btn.classList.remove("done"); toast.classList.remove("show"); }, 1300);
+}
+
+q.addEventListener("input", render);
+renderTabs();
+render();
+
+// PWA: offline + instalacja
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+let deferred;
+const install = document.getElementById("install");
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; install.style.display = "inline-block"; });
+window.addEventListener("appinstalled", () => { deferred = null; install.style.display = "none"; });
+install.onclick = async () => {
+  if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; install.style.display = "none"; return; }
+  alert("iPhone/iPad: w Safari stuknij „Udostępnij” → „Do ekranu początkowego”.");
+};
+// iOS nie wysyła beforeinstallprompt – pokaż przycisk z instrukcją ręcznej instalacji
+if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) install.style.display = "inline-block";
+</script>
+</body>
+</html>
