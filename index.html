@@ -332,6 +332,22 @@
   @keyframes breathe { from { transform: scale(.92); } to { transform: scale(1); } }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.5); } 100% { box-shadow: 0 0 0 14px rgba(229,72,77,0); } }
   .round[aria-pressed="true"] { background: var(--brand); color: #fff; }
+  /* Zamówienia: wiersze-przyciski, kafelki wydatków, szczegóły */
+  .row.tap { width: 100%; text-align: left; color: inherit; }
+  .row.tap:active { transform: scale(.985); }
+  .row .chev { flex: none; width: 18px; height: 18px; color: var(--ink3); }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .kpi { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 12px; min-width: 0; }
+  .kpi span, .kpi small { display: block; font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi span { font-weight: 600; }
+  .kpi b { display: block; font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin: 4px 0 2px; white-space: nowrap; }
+  .mhead { font-size: 13px; font-weight: 700; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; margin: 22px 4px 8px; }
+  .row .price.off { color: var(--ink3); text-decoration: line-through; font-weight: 600; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; font-size: 15px; position: relative; }
+  .kv + .kv::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: .5px solid var(--sep); }
+  .kv span { color: var(--ink2); } .kv b { font-weight: 600; text-align: right; }
+  .sheet h4 { font-size: 17px; font-weight: 700; margin: 18px 4px 8px; }
+  .match { color: var(--brand); font-weight: 600; }
   @media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } .grid { grid-template-columns: repeat(3, 1fr); } }
 </style>
 </head>
@@ -412,11 +428,28 @@
     <button class="tile" id="tClear"><div class="ic rr"><svg class="ico"><use href="#i-trash"/></svg></div><div><b>Wyczyść</b><span>pusty koszyk</span></div></button>
   </div>
 
-  <h3>Ostatnie zamówienie</h3>
-  <div class="group"><div class="row" id="lastOrder">
-    <div class="av a"><svg class="ico"><use href="#i-box"/></svg></div>
-    <div class="body"><div class="t">–</div><div class="s">&nbsp;</div></div>
-  </div></div>
+  <h3>Zamówienia</h3>
+  <div class="group">
+    <button class="row tap" id="lastOrder" aria-label="Ostatnie zamówienie">
+      <div class="av a"><svg class="ico"><use href="#i-box"/></svg></div>
+      <div class="body"><div class="t">–</div><div class="s">&nbsp;</div></div>
+    </button>
+    <button class="row tap" data-goto="orders">
+      <div class="av v"><svg class="ico"><use href="#i-clock"/></svg></div>
+      <div class="body"><div class="t">Historia i wydatki</div><div class="s">wszystkie zamówienia i podsumowania</div></div>
+      <svg class="ico chev"><use href="#i-chev"/></svg>
+    </button>
+  </div>
+</section>
+
+<!-- ZAMÓWIENIA (historia, podsumowania) -->
+<section class="screen" id="s-orders">
+  <div class="topbar">
+    <button class="round" data-goto="home" aria-label="Wróć do Start"><svg class="ico flip"><use href="#i-chev"/></svg></button>
+    <button class="round" id="btnOrdRefresh" aria-label="Odśwież zamówienia"><svg class="ico"><use href="#i-refresh"/></svg></button>
+  </div>
+  <h1>Zamówienia</h1>
+  <div id="ordBox"></div>
 </section>
 
 <!-- SZUKAJ -->
@@ -549,7 +582,7 @@ document.querySelectorAll("[data-goto]").forEach((b) => (b.onclick = () => go(b.
 // ---------- arkusz ----------
 let onSheetClose = null;
 function sheet(html) {
-  $("sheetBody").innerHTML = html;
+  $("sheetBody").innerHTML = html; $("sheet").scrollTop = 0;
   $("scrim").classList.add("on"); $("sheet").classList.add("on");
   bindClose();
 }
@@ -668,8 +701,12 @@ async function loadHome() {
       $("hCap").textContent = `Brakuje ${fmt(s.missing)} do minimum ${fmt(s.min)}`;
     } else { $("hFill").style.width = "100%"; $("hCap").textContent = "Minimum zamówienia osiągnięte"; }
     setCount(s.count || 0);
-    if (s.last) $("lastOrder").innerHTML = `<div class="av a">${ico("box")}</div><div class="body"><div class="t">Nr ${esc(s.last.id)}</div>
-      <div class="s">${esc(s.last.date)} · ${esc(STATUS_PL[s.last.status] || s.last.status)}</div></div><div class="price">${esc(s.last.total)}</div>`;
+    if (s.last) {
+      $("lastOrder").dataset.nr = s.last.id;
+      if (ORD.list && ORD.list[0]?.nr !== s.last.id) ORD.at = 0; // nowe zamówienie – historia do odświeżenia
+      $("lastOrder").innerHTML = `<div class="av a">${ico("box")}</div><div class="body"><div class="t">Ostatnie · nr ${esc(s.last.id)}</div>
+        <div class="s">${esc(s.last.date)} · ${esc(STATUS_PL[s.last.status] || s.last.status)}</div></div><div class="price">${esc(s.last.total)}</div>${ico("chev").replace('class="ico"', 'class="ico chev"')}`;
+    }
   } catch (e) { toast(e.message, true); }
   finally { $("hero").style.opacity = 1; }
 }
@@ -831,8 +868,151 @@ $("tClear").onclick = async () => {
   catch (e) { toast(e.message, true); }
 };
 
+// ---------- ZAMÓWIENIA (historia, podsumowania; tylko odczyt – „Zamów ponownie” dodaje do koszyka jak lista) ----------
+const MONTHS = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
+const ORD = { list: null, at: 0, q: "" };
+const isCancelled = (o) => /cancel/i.test(o.status || "");
+const isUnpaid = (o) => (o.unpaid || 0) > 0;
+const fmt0 = (n) => Math.round(n).toLocaleString("pl-PL") + " zł";
+const dayLabel = (iso, o) => new Date(iso).toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long", ...o });
+const hm = (iso) => new Date(iso).toLocaleTimeString("pl-PL", { hour: "numeric", minute: "2-digit" });
+const normTxt = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
+const cntOrders = (n) => `${n} ${plural(n, "zamówienie", "zamówienia", "zamówień")}`;
+
+async function ordersData(force) {
+  if (!force && ORD.list && Date.now() - ORD.at < 120000) return ORD.list;
+  const r = await tool("frisco_order_history", { limit: 30, items: true });
+  if (!r.data?.orders) throw new Error("Agent na komputerze ma starszą wersję – uruchom go ponownie (npm run build, potem npm run gateway).");
+  ORD.list = r.data.orders; ORD.at = Date.now();
+  return ORD.list;
+}
+function orderLook(o) {
+  if (isCancelled(o)) return ["rr", "x", "anulowane"];
+  if (isUnpaid(o)) return ["a", "pay", "do zapłaty"];
+  if (/invoiced|delivered|complete/i.test(o.status || "")) return ["g", "box", STATUS_PL[o.status] || "zrealizowane"];
+  return ["b", "truck", STATUS_PL[o.status] || o.status || "w realizacji"];
+}
+// Wydatki: kwoty z dostawą, bez anulowanych; średnia z 12 miesięcy (gdy pusto – ze wszystkich wczytanych).
+function spendStats(list) {
+  const ok = list.filter((o) => !isCancelled(o) && o.placedAt && o.total != null);
+  const now = new Date(), key = (d) => d.getFullYear() * 12 + d.getMonth(), cur = key(now);
+  const sum = (a) => a.reduce((s, o) => s + o.total, 0);
+  const inMonth = (k) => ok.filter((o) => key(new Date(o.placedAt)) === k);
+  const year = ok.filter((o) => cur - key(new Date(o.placedAt)) < 12);
+  const base = year.length ? year : ok;
+  return { sum, cur: inMonth(cur), prev: inMonth(cur - 1), prevName: MONTHS[(now.getMonth() + 11) % 12].toLowerCase(),
+    avg: base.length ? sum(base) / base.length : 0, avgFrom: year.length ? `z ostatnich 12 miesięcy (${cntOrders(year.length)})` : `z ${cntOrders(base.length)}` };
+}
+// Najczęściej kupowane: w ilu zamówieniach był produkt (bez worków i anulowanych); nazwa i cena z najnowszego.
+function topProducts(list, n = 6) {
+  const m = new Map();
+  for (const o of list) {
+    if (isCancelled(o)) continue;
+    for (const p of o.products) {
+      if (p.packaging) continue;
+      const e = m.get(p.productId) || { ...p, times: 0 };
+      e.times++; m.set(p.productId, e);
+    }
+  }
+  return [...m.values()].filter((e) => e.times > 1).sort((a, b) => b.times - a.times).slice(0, n);
+}
+const addBtn = (p) => `<button class="add" data-id="${esc(p.productId)}" data-n="${esc(p.name || "")}" aria-label="Dodaj do koszyka">${ico("plus")}</button>`;
+
+loaders.orders = () => renderOrders(false);
+$("btnOrdRefresh").onclick = () => { haptic(); renderOrders(true); };
+async function renderOrders(force) {
+  if (!ORD.list || force || Date.now() - ORD.at >= 120000) $("ordBox").innerHTML = skel(5);
+  try {
+    const list = await ordersData(force);
+    if (!list.length) { $("ordBox").innerHTML = `<div class="empty"><div class="big v">${ico("box")}</div><b>Brak zamówień</b>Złożone zamówienia pojawią się tutaj.</div>`; return; }
+    const s = spendStats(list), top = topProducts(list);
+    $("ordBox").innerHTML = `<div class="kpis">
+        <div class="kpi"><span>Ten miesiąc</span><b>${fmt0(s.sum(s.cur))}</b><small>${cntOrders(s.cur.length)}</small></div>
+        <div class="kpi"><span>Poprzedni</span><b>${fmt0(s.sum(s.prev))}</b><small>${esc(s.prevName)} · ${s.prev.length} zam.</small></div>
+        <div class="kpi"><span>Średnio</span><b>${fmt0(s.avg)}</b><small>na zamówienie</small></div></div>
+      <p class="note" style="margin-top:8px">Kwoty z dostawą, bez anulowanych. Średnia ${esc(s.avgFrom)}.</p>
+      ${top.length ? `<h3>Najczęściej kupujesz</h3><div class="group">${top.map((p) => `<div class="row">${thumb(p.imageUrl, p.name || "?")}
+        <div class="body"><div class="t">${esc(p.name || "Produkt " + p.productId)}</div><div class="s">w ${p.times} zamówieniach${p.price != null ? " · ostatnio " + fmt(p.price) : ""}</div></div>
+        ${addBtn(p)}</div>`).join("")}</div>` : ""}
+      <h3>Wszystkie zamówienia</h3>
+      <div class="searchbar"><label class="sb">${ico("search")}<input id="oq" type="search" enterkeyhint="search" placeholder="Kiedy kupowałem…" autocomplete="off" aria-label="Szukaj produktu w zamówieniach" value="${esc(ORD.q)}"></label></div>
+      <div id="ordList"></div>`;
+    $("ordBox").querySelectorAll(".add").forEach((b) => (b.onclick = () => addProduct(b)));
+    $("oq").addEventListener("input", () => { ORD.q = $("oq").value; renderOrderList(); });
+    $("oq").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("oq").blur(); } });
+    renderOrderList();
+  } catch (e) { if (!ORD.list) $("ordBox").innerHTML = ""; toast(e.message, true); }
+}
+function renderOrderList() {
+  const q = normTxt(ORD.q.trim()), groups = [];
+  for (const o of ORD.list) {
+    const hits = q.length >= 2 ? o.products.filter((p) => normTxt(p.name).includes(q)) : null;
+    if (hits && !hits.length) continue;
+    const d = o.placedAt ? new Date(o.placedAt) : null;
+    const title = d ? MONTHS[d.getMonth()] + " " + d.getFullYear() : "Bez daty";
+    if (groups[groups.length - 1]?.title !== title) groups.push({ title, rows: [] });
+    const [c, i, st] = orderLook(o);
+    const n = o.products.filter((p) => !p.packaging).length;
+    const sub = hits ? `<span class="match">${esc(hits.slice(0, 2).map((p) => `${p.name} ×${p.quantity}`).join(", "))}${hits.length > 2 ? " …" : ""}</span>`
+      : `nr ${esc(o.nr)} · ${n} ${plural(n, "produkt", "produkty", "produktów")} · ${esc(st)}`;
+    groups[groups.length - 1].rows.push(`<button class="row tap" data-nr="${esc(o.nr)}"><div class="av ${c}">${ico(i)}</div>
+      <div class="body"><div class="t">${esc(d ? dayLabel(o.placedAt) : "nr " + o.nr)}</div><div class="s">${sub}</div></div>
+      <div class="price ${isCancelled(o) ? "off" : ""}">${o.total != null ? fmt(o.total) : "–"}</div></button>`);
+  }
+  $("ordList").innerHTML = groups.length ? groups.map((g) => `<div class="mhead">${esc(g.title)}</div><div class="group">${g.rows.join("")}</div>`).join("")
+    : `<div class="empty"><div class="big b">${ico("search")}</div><b>Nie znaleziono</b>„${esc(ORD.q.trim())}” nie ma w ${ORD.list.length} ostatnich ${plural(ORD.list.length, "zamówieniu", "zamówieniach", "zamówieniach")}.</div>`;
+  $("ordList").querySelectorAll("[data-nr]").forEach((b) => (b.onclick = () => showOrder(ORD.list.find((o) => o.nr === b.dataset.nr))));
+}
+function showOrder(o) {
+  if (!o) return;
+  const st = orderLook(o)[2];
+  const prods = [...o.products].sort((a, b) => a.packaging - b.packaging);
+  const real = prods.filter((p) => !p.packaging);
+  const psum = prods.reduce((s, p) => s + (p.total ?? (p.price ?? 0) * p.quantity), 0);
+  const win = o.deliveryStartsAt ? `${dayLabel(o.deliveryStartsAt, { weekday: "short" })}, ${hm(o.deliveryStartsAt)}${o.deliveryEndsAt ? "–" + hm(o.deliveryEndsAt) : ""}` : "–";
+  const kv = (k, v) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+  sheet(head("Zamówienie " + o.nr) +
+    `<div class="bigsum"><span>${isCancelled(o) ? "Anulowane" : isUnpaid(o) ? "Do zapłaty" : "Zapłacono"}</span><b>${esc(fmt(isUnpaid(o) ? o.unpaid : o.total ?? psum))}</b></div>
+    <div class="group">${kv("Status", st)}${o.placedAt ? kv("Złożone", dayLabel(o.placedAt, { year: "numeric" }) + ", " + hm(o.placedAt)) : ""}${kv("Dostawa", win)}${o.deliveryCost != null ? kv("Koszt dostawy", o.deliveryCost > 0 ? fmt(o.deliveryCost) : "bezpłatna") : ""}${o.paymentMethod ? kv("Płatność", o.paymentMethod) : ""}</div>
+    <h4>Produkty (${real.length})</h4>
+    <div class="group">${prods.map((p) => `<div class="row">${thumb(p.imageUrl, p.name || "?")}
+      <div class="body"><div class="t">${esc(p.name || "Produkt " + p.productId)}</div><div class="s">${esc(p.quantity)} × ${p.price != null ? fmt(p.price) : "–"}${p.total != null ? " = " + fmt(p.total) : ""}</div></div>
+      ${p.packaging ? "" : addBtn(p)}</div>`).join("")}</div>
+    <div class="total"><span>Razem produkty</span><b>${fmt(psum)}</b></div>
+    ${real.length ? `<button class="btn" id="oAgain">Zamów ponownie · ${real.length} ${plural(real.length, "produkt", "produkty", "produktów")}</button>` : ""}
+    ${isUnpaid(o) && A.role === "owner" ? `<button class="btn" id="oPay">Zapłać ${esc(fmt(o.unpaid))}</button>` : ""}
+    <button class="btn ghost" id="oClose">Zamknij</button>`);
+  $("sheetBody").querySelectorAll(".add").forEach((b) => (b.onclick = () => addProduct(b)));
+  $("oClose").onclick = closeSheet;
+  if ($("oPay")) $("oPay").onclick = () => startPay(o.nr);
+  if ($("oAgain")) $("oAgain").onclick = () => reorder(o, real.length);
+}
+async function reorder(o, n) {
+  if (!(await ask("Zamówić ponownie?", `${n} ${plural(n, "produkt trafi", "produkty trafią", "produktów trafi")} z zamówienia ${o.nr} do koszyka – ilości dodają się do obecnych. Termin bez zmian, nic nie jest zamawiane.`, "Dodaj do koszyka"))) return;
+  sheet(head("Dodaję do koszyka") + skel(3));
+  try {
+    const r = await tool("frisco_shop", { order: o.nr, delivery: "keep", user_requested: true });
+    haptic();
+    fillSheet(head("Dodano do koszyka") + `<div class="sumtxt">${lineList(r.text).map((l) => `<p>${esc(l)}</p>`).join("")}</div>
+      <button class="btn" id="rCart">Pokaż koszyk</button><button class="btn ghost" id="rClose">Zamknij</button>`);
+    $("rCart").onclick = () => { closeSheet(); go("cart"); };
+    $("rClose").onclick = closeSheet;
+    loadHome().catch(() => {});
+  } catch (e) { closeSheet(); toast(e.message, true); }
+}
+$("lastOrder").onclick = async () => {
+  const nr = $("lastOrder").dataset.nr;
+  if (!nr) return go("orders");
+  sheet(head("Zamówienie " + nr) + skel(4));
+  try {
+    const o = (await ordersData()).find((x) => x.nr === nr);
+    if (!$("sheet").classList.contains("on")) return; // zamknięte w trakcie ładowania
+    if (o) showOrder(o); else { closeSheet(); go("orders"); }
+  } catch (e) { closeSheet(); toast(e.message, true); }
+};
+
 // ---------- SZUKAJ ----------
-const SUGG = ["mleko", "chleb", "jajka", "masło", "banany", "pomidory", "kurczak", "woda"];
+const SUGG =["mleko", "chleb", "jajka", "masło", "banany", "pomidory", "kurczak", "woda"];
 function suggestions() {
   $("results").innerHTML = `<h3 style="margin-top:8px">Popularne</h3><div class="sugg">${SUGG.map((s) => `<button data-s="${s}">${s}</button>`).join("")}</div>`;
   $("results").querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { $("q").value = b.dataset.s; search(); }));
