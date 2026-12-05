@@ -1392,7 +1392,7 @@ function startRecording(input, btn, onSend) {
     t0: Date.now(), last: Date.now(), heard: false, floor: 0.01 };
   recState = st;
   btn.classList.add("rec"); input.value = ""; if (isChatIn(input)) fitInput();
-  setHint(input, "Słucham… stuknij mikrofon, by zakończyć");
+  setHint(input, "Słucham…");
   navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
     .then((stream) => {
       st.stream = stream;
