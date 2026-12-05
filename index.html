@@ -1335,14 +1335,21 @@ function serverVoice() {
 }
 function voiceHtml() {
   pickVoice();
-  const vs = plVoices(), srv = ttsServer || [], sv = serverVoice(), cur = !sv && plVoice && plVoice.voiceURI, rate = String(ttsRate());
-  const good = srv.length || vs.some((v) => voiceScore(v) >= 2);
+  const vs = plVoices(), srv = ttsServer || [], sv = serverVoice(), rate = String(ttsRate());
+  const hasPhone = "speechSynthesis" in window;
+  const cur = !sv && (plVoice ? plVoice.voiceURI : "phone:default");
   const row = (id, name, kind, on) => `<button data-v="${esc(id)}" class="${on ? "on" : ""}"><b>${esc(name)}</b><span>${kind}</span><svg class="ico"><use href="#i-speaker"/></svg></button>`;
-  return `<div class="setlbl">Głos asystenta</div>
-    ${srv.length || vs.length ? `<div class="vlist" id="fVoice">${srv.map((v) => row("srv:" + v.id, v.name, "Komputer", sv && sv.id === v.id)).join("")}${vs.map((v) => row(v.voiceURI, v.name.replace(/\s*\(.*\)\s*$/, ""), "Telefon · " + VOICE_Q[voiceScore(v)], v.voiceURI === cur)).join("")}</div>`
-      : '<p class="note">Brak głosów do wyboru – połącz się z agentem.</p>'}
+  const phone = vs.length
+    ? vs.map((v) => row(v.voiceURI, v.name.replace(/\s*\(.*\)\s*$/, ""), "Telefon · " + VOICE_Q[voiceScore(v)], v.voiceURI === cur))
+    : hasPhone ? [row("phone:default", "Głos iPhone'a", "Telefon · domyślny", cur === "phone:default")] : [];
+  const rows = [...srv.map((v) => row("srv:" + v.id, v.name, "Komputer", sv && sv.id === v.id)), ...phone];
+  const note = (srv.length ? "„Komputer” – głos tworzy Twój komputer. " : "") + (vs.length
+    ? "Dotknij głosu, by posłuchać. Więcej głosów telefonu: Ustawienia iPhone'a → Dostępność → Treść mówiona → Głosy → Polski."
+    : "Szukam głosów iPhone'a…");
+  return `<div id="voiceBox"><div class="setlbl">Głos asystenta</div>
+    ${rows.length ? `<div class="vlist" id="fVoice">${rows.join("")}</div>` : '<p class="note">Brak głosów – połącz się z agentem.</p>'}
     <div class="seg" id="fRate">${[["0.9", "Wolniej"], ["1", "Normalnie"], ["1.12", "Szybciej"]].map(([k, l]) => `<button data-r="${k}" class="${k === rate ? "on" : ""}">${l}</button>`).join("")}</div>
-    <p class="note">${srv.length ? "Głosy „Komputer” tworzy Twój komputer (działają w aplikacji z ekranu początkowego). " : ""}${good ? "Dotknij głosu, by posłuchać." : "Bardziej naturalny głos telefonu: Ustawienia iPhone'a → Dostępność → Treść mówiona → Głosy → Polski."}</p>`;
+    <p class="note" id="voiceNote">${note}</p></div>`;
 }
 function bindVoice() {
   $("fVoice")?.querySelectorAll("button").forEach((b) => (b.onclick = () => {
@@ -1355,6 +1362,22 @@ function bindVoice() {
     $("fRate").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
     speak(VOICE_SAMPLE, true);
   }));
+  // iOS: lista głosów telefonu bywa dostępna dopiero po chwili albo po pierwszym użyciu syntezy – kilka sekund prób.
+  if ("speechSynthesis" in window && !plVoices().length) {
+    try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch {}
+    let n = 0;
+    const t = setInterval(() => {
+      const box = $("voiceBox");
+      if (!box) return clearInterval(t);
+      if (plVoices().length) { clearInterval(t); box.outerHTML = voiceHtml(); bindVoice(); }
+      else if (++n > 15) {
+        clearInterval(t);
+        const note = $("voiceNote");
+        if (note) note.textContent = (ttsServer && ttsServer.length ? "„Komputer” – głos tworzy Twój komputer. " : "") +
+          "iPhone nie podaje tej aplikacji listy swoich głosów, więc „Głos iPhone'a” czyta domyślnym polskim głosem systemu – konkretnego głosu (np. Zosi Rozszerzonej) nie da się tu wskazać.";
+      }
+    }, 400);
+  }
 }
 if ("speechSynthesis" in window) {
   pickVoice();
