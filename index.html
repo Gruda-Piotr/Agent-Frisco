@@ -320,6 +320,8 @@
   .cbtn.send:disabled { opacity: .4; }
   .cbtn.mic { background: var(--brand-soft); color: var(--brand); }
   .cbtn.mic.rec { background: var(--red); color: #fff; animation: pulse 1.2s infinite; }
+  .cbtn.mic.busy { opacity: .55; animation: breathe 1s ease-in-out infinite alternate; }
+  @keyframes breathe { from { transform: scale(.92); } to { transform: scale(1); } }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.5); } 100% { box-shadow: 0 0 0 14px rgba(229,72,77,0); } }
   .round[aria-pressed="true"] { background: var(--brand); color: #fff; }
   @media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } .grid { grid-template-columns: repeat(3, 1fr); } }
@@ -356,6 +358,7 @@
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
   <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
   <symbol id="i-speaker-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
 </svg>
 
@@ -622,6 +625,7 @@ async function hello() {
   A.name = me.role === "owner" ? "Połączono" : me.name; A.role = me.role; setConn(true);
   const h = new Date().getHours();
   $("hello").textContent = (h < 5 || h >= 18 ? "Dobry wieczór" : "Dzień dobry") + (me.role === "owner" ? "" : ", " + me.name);
+  api("/api/stt/status").then((d) => (sttServer = !!d.ok)).catch(() => (sttServer = false)); // dyktowanie przez komputer
 }
 
 // ---------- START ----------
@@ -979,8 +983,9 @@ async function renderChips() {
   if (!R.cats) {
     try { R.cats = (await tool("cookidoo_browse", { view: "kategorie" })).data?.categories || []; } catch { R.cats = []; }
   }
-  const items = [["kalendarz", "Kalendarz"], ["zapisane", "Zapisane"], ...R.cats.map((c) => ["cat:" + c.id, c.name])];
-  box.innerHTML = items.map(([k, v], i) => (i === 2 ? '<span class="sep"></span>' : "") + `<button data-v="${esc(k)}" class="${R.view === k ? "on" : ""}">${esc(v)}</button>`).join("");
+  const items = [["kalendarz", "Kalendarz"], ["zapisane", "Zapisane"], ["kolekcje", "Moje kolekcje"], ...R.cats.map((c) => ["cat:" + c.id, c.name])];
+  const on = (k) => R.view === k || (k === "kolekcje" && R.view.startsWith("kol:"));
+  box.innerHTML = items.map(([k, v], i) => (i === 3 ? '<span class="sep"></span>' : "") + `<button data-v="${esc(k)}" class="${on(k) ? "on" : ""}">${esc(v)}</button>`).join("");
   box.querySelectorAll("button").forEach((b) => (b.onclick = () => { R.view = b.dataset.v; $("rq").value = ""; renderChips(); loadRecipes(); }));
 }
 
@@ -1012,6 +1017,8 @@ const bindCards = (root) => root.querySelectorAll("[data-ck]").forEach((b) => (b
 async function loadRecipes() {
   const seq = ++R.seq, box = $("rbox");
   if (R.src === "db") return loadDb();
+  if (R.view === "kolekcje") return loadCollections(seq);
+  if (R.view.startsWith("kol:")) return loadCollection(seq, R.view.slice(4));
   const w = weekOf(R.week);
   const nav = R.view === "kalendarz" ? `<div class="weeknav"><button id="wPrev" aria-label="Poprzedni tydzień"><svg class="ico flip"><use href="#i-chev"/></svg></button>
     <div style="text-align:center"><b>${esc(w.label || w.range)}</b>${w.label ? `<div class="note" style="margin:0">${esc(w.range)}</div>` : ""}</div>
@@ -1048,6 +1055,57 @@ async function loadRecipes() {
     } else box.innerHTML = `<div class="grid">${list.map(card).join("")}</div>`;
     bindNav(); bindCards(box);
   } catch (e) { if (seq === R.seq) { box.innerHTML = nav; bindNav(); toast(e.message, true); } }
+}
+
+// Moje kolekcje Cookidoo: lista kolekcji (własne i dodane), po wybraniu – przepisy stronami po 24 (zdjęcia dociągane na stronę).
+const COL_PAGE = 24;
+async function loadCollections(seq) {
+  const box = $("rbox");
+  box.innerHTML = `<div class="group">${Array.from({ length: 4 }, () => `<div class="row"><div class="av sk"></div><div class="body"><div class="sk" style="height:14px;width:60%"></div></div></div>`).join("")}</div>`;
+  try {
+    const list = (await tool("cookidoo_browse", { view: "kolekcje" })).data?.collections || [];
+    if (seq !== R.seq) return;
+    if (!list.length) {
+      box.innerHTML = `<div class="empty"><div class="big g">${ico("folder")}</div><b>Brak kolekcji</b>Utwórz kolekcję w Cookidoo albo dodaj gotową – pojawi się tutaj.</div>`;
+      return;
+    }
+    const group = (title, items) => (items.length ? `<div class="daylbl">${title}</div><div class="group">${items.map((c) =>
+      `<button class="row" style="width:100%;text-align:left" data-col="${esc(c.id)}" data-name="${esc(c.name)}"><div class="av ${c.kind === "custom" ? "g" : "b"}">${ico("folder")}</div>
+        <div class="body"><div class="t">${esc(c.name)}</div><div class="s">${c.count} ${plural(c.count, "przepis", "przepisy", "przepisów")}</div></div>${ico("chev")}</button>`).join("")}</div>` : "");
+    box.innerHTML = group("Moje", list.filter((c) => c.kind === "custom")) + group("Dodane z Cookidoo", list.filter((c) => c.kind !== "custom"));
+    box.querySelectorAll("[data-col]").forEach((b) => (b.onclick = () => { R.view = "kol:" + b.dataset.col; R.colName = b.dataset.name; renderChips(); loadRecipes(); }));
+  } catch (e) { if (seq === R.seq) { box.innerHTML = ""; toast(e.message, true); } }
+}
+
+async function loadCollection(seq, id) {
+  const box = $("rbox");
+  const top = (sub) => `<div class="weeknav"><button id="colBack" aria-label="Wszystkie kolekcje"><svg class="ico flip"><use href="#i-chev"/></svg></button>
+    <div style="text-align:center"><b>${esc(R.colName || "Kolekcja")}</b>${sub ? `<div class="note" style="margin:0">${esc(sub)}</div>` : ""}</div><span style="width:36px"></span></div>`;
+  const bindBack = () => ($("colBack").onclick = () => { R.view = "kolekcje"; renderChips(); loadRecipes(); });
+  box.innerHTML = top("") + gridSkel(); bindBack();
+  const page = async (offset) => (await tool("cookidoo_browse", { view: "kolekcja", id, offset, limit: COL_PAGE })).data;
+  try {
+    const d = await page(0);
+    if (seq !== R.seq) return;
+    if (!d?.collection) { box.innerHTML = top("") + `<div class="empty"><div class="big g">${ico("folder")}</div><b>Nie ma tej kolekcji</b>Mogła zostać usunięta w Cookidoo.</div>`; return bindBack(); }
+    const { total } = d.collection; R.colName = d.collection.name;
+    if (!total) { box.innerHTML = top("") + `<div class="empty"><div class="big g">${ico("chef")}</div><b>Pusta kolekcja</b>Dodaj przepisy w Cookidoo.</div>`; return bindBack(); }
+    let shown = d.recipes.length;
+    box.innerHTML = top(`${total} ${plural(total, "przepis", "przepisy", "przepisów")}`) + `<div class="grid" id="colGrid">${d.recipes.map(card).join("")}</div>` +
+      (shown < total ? `<button class="btn" id="colMore" style="margin-top:18px">Pokaż więcej</button>` : "");
+    bindBack(); bindCards(box);
+    const moreBtn = $("colMore");
+    if (moreBtn) moreBtn.onclick = async () => {
+      moreBtn.disabled = true; moreBtn.textContent = "Wczytuję…";
+      try {
+        const next = await page(shown);
+        if (seq !== R.seq || !next?.recipes) return;
+        $("colGrid").insertAdjacentHTML("beforeend", next.recipes.map(card).join(""));
+        shown += next.recipes.length; bindCards(box);
+        if (shown >= total || !next.recipes.length) moreBtn.remove(); else { moreBtn.disabled = false; moreBtn.textContent = "Pokaż więcej"; }
+      } catch (e) { moreBtn.disabled = false; moreBtn.textContent = "Pokaż więcej"; toast(e.message, true); }
+    };
+  } catch (e) { if (seq === R.seq) { box.innerHTML = top(""); bindBack(); toast(e.message, true); } }
 }
 
 async function openCk(id) {
@@ -1263,30 +1321,149 @@ $("btnSpeak").onclick = () => { haptic(); setSpeak(!speakOn); if (speakOn) { spe
 setSpeak(speakOn);
 
 // --- dyktowanie (rozpoznawanie mowy po polsku) ---
+// iPhone: rozpoznawanie mowy Safari nie działa w aplikacji z ekranu początkowego, więc telefon nagrywa dźwięk,
+// a tekst rozpoznaje komputer (bramka, Whisper). Inne przeglądarki – ich własne rozpoznawanie (szybsze, na bieżąco).
+// Bez obu – mikrofon na klawiaturze.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null;
-/** Dyktowanie do pola `input` (przycisk `btn` pulsuje), po zakończeniu `onSend(tekst)`. */
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const STANDALONE = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+let sttServer = null;           // komputer rozpoznaje mowę: null – jeszcze nie wiadomo
+let srBroken = IOS && STANDALONE; // rozpoznawanie przeglądarki zawodzi
+let rec = null;                 // rozpoznawanie przeglądarki w toku
+let recState = null;            // nagrywanie w toku
+const isChatIn = (input) => input === $("chatIn");
+function keyboardHint(input, why) {
+  input.focus();
+  toast((why ? why + " " : "") + "Dyktuj mikrofonem na klawiaturze", false);
+}
+function setHint(input, text) {
+  if (!("ph" in input.dataset)) input.dataset.ph = input.placeholder;
+  input.placeholder = text || input.dataset.ph;
+}
+
+/** Dyktowanie do pola `input` (przycisk `btn` pulsuje), po zakończeniu `onSend(tekst)`. Drugie stuknięcie – koniec. */
 function dictate(input, btn, onSend) {
   haptic();
   if (rec) { rec.stop(); return; }
-  if (!SR) { input.focus(); toast("Użyj mikrofonu na klawiaturze, aby dyktować", false); return; }
+  if (recState) { stopRecording(recState); return; }
+  if (btn.classList.contains("busy")) return;
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   unlockSpeech();
+  const preferServer = IOS && sttServer !== false;
+  if (SR && !srBroken && !preferServer) return browserDictate(input, btn, onSend);
+  if (sttServer === false) return keyboardHint(input, "Rozpoznawanie mowy nie jest włączone na komputerze.");
+  startRecording(input, btn, onSend);
+}
+
+function browserDictate(input, btn, onSend) {
   rec = new SR(); rec.lang = "pl-PL"; rec.interimResults = true; rec.continuous = false;
-  let finalText = "";
+  let finalText = "", failed = false;
   rec.onresult = (ev) => {
     let interim = ""; finalText = "";
     for (const r of ev.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript));
-    input.value = (finalText + interim).trim(); if (input === $("chatIn")) fitInput();
+    input.value = (finalText + interim).trim(); if (isChatIn(input)) fitInput();
   };
-  rec.onerror = (ev) => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") toast("Zezwól na mikrofon w ustawieniach przeglądarki", true); };
+  rec.onerror = (ev) => {
+    failed = true;
+    if (ev.error === "not-allowed") toast("Zezwól na mikrofon w ustawieniach przeglądarki", true);
+    else if (ev.error === "no-speech") toast("Nic nie usłyszałem – spróbuj jeszcze raz", true);
+    else if (ev.error !== "aborted") {
+      srBroken = true; // np. service-not-allowed, network – następnym razem nagranie przez komputer
+      if (sttServer === false) keyboardHint(input, "Dyktowanie w tej przeglądarce nie działa.");
+      else toast("Dyktowanie przeglądarki nie działa – stuknij mikrofon jeszcze raz (rozpozna komputer)", true);
+    }
+  };
   rec.onend = () => {
-    btn.classList.remove("rec"); rec = null;
+    btn.classList.remove("rec"); rec = null; setHint(input);
     const t = (input.value || finalText).trim();
-    if (t) onSend(t);
+    if (t && !failed) onSend(t);
   };
-  btn.classList.add("rec");
-  try { rec.start(); } catch { btn.classList.remove("rec"); rec = null; }
+  btn.classList.add("rec"); setHint(input, "Słucham…");
+  try { rec.start(); } catch { btn.classList.remove("rec"); rec = null; setHint(input); srBroken = true; }
+}
+
+/** Nagranie z mikrofonu (koniec po ~1,3 s ciszy, maks. 20 s), potem tekst z komputera. */
+function startRecording(input, btn, onSend) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!navigator.mediaDevices?.getUserMedia || !Ctx) return keyboardHint(input, "Ta przeglądarka nie nagrywa dźwięku.");
+  const ctx = new Ctx(); // w geście użytkownika – iOS inaczej wstrzymuje dźwięk
+  ctx.resume?.();
+  const st = { ctx, input, btn, onSend, chunks: [], stream: null, src: null, node: null, done: false,
+    t0: Date.now(), last: Date.now(), heard: false, floor: 0.01 };
+  recState = st;
+  btn.classList.add("rec"); input.value = ""; if (isChatIn(input)) fitInput();
+  setHint(input, "Słucham… stuknij mikrofon, by zakończyć");
+  navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+    .then((stream) => {
+      st.stream = stream;
+      if (st.done) return stream.getTracks().forEach((t) => t.stop());
+      st.src = ctx.createMediaStreamSource(stream);
+      st.node = ctx.createScriptProcessor(4096, 1, 1);
+      st.node.onaudioprocess = (e) => {
+        if (st.done) return;
+        const d = e.inputBuffer.getChannelData(0);
+        st.chunks.push(new Float32Array(d));
+        let sum = 0; for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
+        const rms = Math.sqrt(sum / d.length), now = Date.now();
+        if (rms > Math.max(0.012, st.floor * 3)) { st.heard = true; st.last = now; }
+        else st.floor = st.floor * 0.9 + rms * 0.1; // poziom tła
+        if ((st.heard && now - st.last > 1300) || now - st.t0 > 20000 || (!st.heard && now - st.t0 > 7000)) stopRecording(st);
+      };
+      st.src.connect(st.node); st.node.connect(ctx.destination);
+    })
+    .catch((e) => {
+      stopRecording(st, true);
+      if (e && (e.name === "NotAllowedError" || e.name === "SecurityError"))
+        toast(IOS ? "Zezwól na mikrofon: Ustawienia → Safari → Mikrofon" : "Zezwól stronie na mikrofon", true);
+      else keyboardHint(input, "Nie udało się włączyć mikrofonu.");
+    });
+}
+
+function stopRecording(st, cancel) {
+  if (st.done) return;
+  st.done = true; recState = null;
+  const { input, btn, onSend } = st;
+  btn.classList.remove("rec"); setHint(input);
+  try { st.node?.disconnect(); st.src?.disconnect(); } catch {}
+  st.stream?.getTracks().forEach((t) => t.stop());
+  const rate = st.ctx.sampleRate;
+  st.ctx.close?.().catch?.(() => {});
+  if (cancel) return;
+  if (!st.heard) return toast("Nic nie usłyszałem – spróbuj jeszcze raz", true);
+  btn.classList.add("busy"); setHint(input, "Rozpoznaję mowę…");
+  fetch(A.url + "/api/stt", { method: "POST", headers: { authorization: "Bearer " + A.token, "content-type": "audio/wav" }, body: wavBlob(st.chunks, rate) })
+    .catch(() => { throw new Error("Brak połączenia z agentem – włącz Tailscale i sprawdź, czy komputer działa."); })
+    .then(async (res) => {
+      const d = await res.json().catch(() => ({}));
+      if (res.status === 503 || res.status === 404) { sttServer = false; throw Object.assign(new Error(d.error || "Rozpoznawanie mowy nie jest włączone na komputerze."), { keyboard: true }); }
+      if (!res.ok) throw new Error(d.error || "Błąd " + res.status);
+      sttServer = true;
+      const t = String(d.text || "").trim();
+      if (!t) return toast("Nie rozpoznałem słów – spróbuj jeszcze raz", true);
+      input.value = t; if (isChatIn(input)) fitInput();
+      onSend(t);
+    })
+    .catch((e) => (e.keyboard ? keyboardHint(input, e.message) : toast(e.message, true)))
+    .finally(() => { btn.classList.remove("busy"); setHint(input); });
+}
+
+/** Próbki Float32 → WAV 16 kHz mono 16-bit (mniej danych do wysłania; tyle potrzebuje Whisper). */
+function wavBlob(chunks, rate) {
+  const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n);
+  let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+  const R = 16000, ratio = rate / R, len = Math.floor(n / ratio);
+  const v = new DataView(new ArrayBuffer(44 + len * 2));
+  const w = (p, s) => { for (let i = 0; i < s.length; i++) v.setUint8(p + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + len * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, R, true);
+  v.setUint32(28, R * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, len * 2, true);
+  for (let i = 0; i < len; i++) { // średnia z okna = prosty filtr przed zmniejszeniem częstotliwości
+    const a = Math.floor(i * ratio), b = Math.min(n, Math.floor((i + 1) * ratio));
+    let s = 0; for (let j = a; j < b; j++) s += all[j];
+    s = b > a ? s / (b - a) : all[a] || 0;
+    v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 0x7fff, true);
+  }
+  return new Blob([v.buffer], { type: "audio/wav" });
 }
 $("btnMic").onclick = () => dictate($("chatIn"), $("btnMic"), (t) => sendChat(t));
 
