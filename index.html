@@ -1486,7 +1486,7 @@ async function sendChat(text, from) {
   }, 1000);
   try {
     const history = chatLog.filter((m) => !m.err).map((m) => ({ role: m.role, content: m.content })).slice(-10);
-    const r = await api("/api/chat", { messages: history });
+    const r = await api("/api/chat", { messages: history, gender: voiceGender() }); // „dodałam” / „dodałem” jak wybrany głos
     chatLog.push({ role: "assistant", content: r.reply || "(brak odpowiedzi)", pending: r.pending || [], ms: r.ms });
     if (r.done?.length) refreshAfterChange();
     if (speakOn) speak(r.reply);
@@ -1512,7 +1512,7 @@ function plVoices() {
   if (!("speechSynthesis" in window)) return [];
   const seen = new Set();
   return speechSynthesis.getVoices().filter((v) => /^pl/i.test(v.lang) && !seen.has(v.voiceURI) && seen.add(v.voiceURI))
-    .sort((a, b) => voiceScore(b) - voiceScore(a));
+    .sort((a, b) => voiceScore(b) - voiceScore(a) || Number(/zosia/i.test(b.name)) - Number(/zosia/i.test(a.name))); // przy tej samej jakości Zosia pierwsza
 }
 /** Zapisany wybór albo najlepszy dostępny polski głos. */
 function pickVoice() {
@@ -1530,6 +1530,15 @@ function serverVoice() {
   if (!ttsServer || !ttsServer.length || (sel && !sel.startsWith("srv:"))) return null;
   return ttsServer.find((v) => "srv:" + v.id === sel) || ttsServer[0];
 }
+/** Rodzaj wybranego głosu: f / m (domyślny polski głos iPhone'a to Zosia – kobiecy). */
+function voiceGender() {
+  const sv = serverVoice();
+  if (sv) return /męski/i.test(sv.name) ? "m" : "f";
+  return plVoice && /krzysztof|marek|jacek|adam|piotr/i.test(plVoice.name) ? "m" : "f";
+}
+const srvNote = (srv) => srv.some((v) => v.online)
+  ? "„Internet” – głos z usługi Microsoftu (tekst odpowiedzi trafia do Microsoftu), „Komputer” – tworzy go Twój komputer. "
+  : "„Komputer” – głos tworzy Twój komputer. ";
 function voiceHtml() {
   pickVoice();
   const vs = plVoices(), srv = ttsServer || [], sv = serverVoice(), rate = String(ttsRate());
@@ -1539,8 +1548,8 @@ function voiceHtml() {
   const phone = vs.length
     ? vs.map((v) => row(v.voiceURI, v.name.replace(/\s*\(.*\)\s*$/, ""), "Telefon · " + VOICE_Q[voiceScore(v)], v.voiceURI === cur))
     : hasPhone ? [row("phone:default", "Głos iPhone'a", "Telefon · domyślny", cur === "phone:default")] : [];
-  const rows = [...srv.map((v) => row("srv:" + v.id, v.name, "Komputer", sv && sv.id === v.id)), ...phone];
-  const note = (srv.length ? "„Komputer” – głos tworzy Twój komputer. " : "") + (vs.length
+  const rows = [...srv.map((v) => row("srv:" + v.id, v.name, v.online ? "Internet · Microsoft" : "Komputer", sv && sv.id === v.id)), ...phone];
+  const note = (srv.length ? srvNote(srv) : "") + (vs.length
     ? "Dotknij głosu, by posłuchać. Więcej głosów telefonu: Ustawienia iPhone'a → Dostępność → Treść mówiona → Głosy → Polski."
     : "Szukam głosów iPhone'a…");
   return `<div id="voiceBox"><div class="setlbl">Głos asystenta</div>
@@ -1570,7 +1579,7 @@ function bindVoice() {
       else if (++n > 15) {
         clearInterval(t);
         const note = $("voiceNote");
-        if (note) note.textContent = (ttsServer && ttsServer.length ? "„Komputer” – głos tworzy Twój komputer. " : "") +
+        if (note) note.textContent = (ttsServer && ttsServer.length ? srvNote(ttsServer) : "") +
           "iPhone nie podaje tej aplikacji listy swoich głosów, więc „Głos iPhone'a” czyta domyślnym polskim głosem systemu – konkretnego głosu (np. Zosi Rozszerzonej) nie da się tu wskazać.";
       }
     }, 400);
@@ -1662,6 +1671,11 @@ async function speak(text, force) {
   if (!("speechSynthesis" in window)) { done(); if (force) toast("Ta przeglądarka nie czyta na głos", true); return; }
   const clean = String(text || "").replace(/\[\d+\]/g, "").replace(/[*_#`]/g, "").replace(/(^|[^\p{L}])zł(?!\p{L})/gu, "$1złotych").trim(); // \b nie zna „ł” – „złotych” nie może stać się „złotychotych”
   if (!clean) return done();
+  // Lista głosów bywa pusta do zdarzenia voiceschanged – chwila czekania (maks. 1 s), żeby wybrać np. Zosię zamiast domyślnego.
+  if (!plVoices().length) {
+    await new Promise((ok) => { const t = setTimeout(ok, 1000); speechSynthesis.addEventListener?.("voiceschanged", () => { clearTimeout(t); ok(); }, { once: true }); });
+    if (my !== speakSeq) return;
+  }
   pickVoice(); // iOS: lista głosów dostępna dopiero po chwili – wybór przy każdym czytaniu
   const u = new SpeechSynthesisUtterance(clean);
   u.lang = "pl-PL"; if (plVoice) u.voice = plVoice; u.rate = ttsRate();
