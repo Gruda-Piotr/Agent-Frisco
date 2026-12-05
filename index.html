@@ -1125,13 +1125,13 @@ const CHAT_KEY = "chatHistory";
 let chatLog = (() => { try { return JSON.parse(localStorage.getItem(CHAT_KEY) || "[]"); } catch { return []; } })();
 let chatBusy = false, speakOn = localStorage.getItem("chatSpeak") === "1";
 const saveChat = () => localStorage.setItem(CHAT_KEY, JSON.stringify(chatLog.slice(-30)));
-const CHAT_SUGG = ["Co mam w koszyku?", "Dodaj mleko", "Jakie są terminy dostawy?", "Znajdź przepis na zupę dyniową"];
+const CHAT_SUGG = ["Co mam w koszyku?", "Dodaj mleko", "Zarezerwuj termin na jutro rano", "Zamów i zapłać"];
 
 function renderChat() {
   const box = $("msgs");
   if (!chatLog.length) {
     box.innerHTML = `<div class="hint"><div class="big ic g"><svg class="ico"><use href="#i-chat"/></svg></div>
-      <b>Zapytaj albo wydaj polecenie</b><div class="sub">Pisz lub naciśnij mikrofon i mów po polsku. Zmiany w koszyku zatwierdzasz przyciskiem.</div>
+      <b>Zapytaj albo wydaj polecenie</b><div class="sub">Pisz lub naciśnij mikrofon i mów po polsku. Koszyk i termin zmienia od razu, zamówienie i płatność zatwierdzasz przyciskiem z kwotą.</div>
       <div class="sugg">${CHAT_SUGG.map((s) => `<button data-say="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>`;
     box.querySelectorAll("[data-say]").forEach((b) => (b.onclick = () => sendChat(b.dataset.say)));
     return;
@@ -1156,7 +1156,7 @@ function markPending(key, text) {
 
 // --- asystent na Start: ta sama rozmowa, odpowiedź w karcie pod paskiem ---
 let homeAsk = null; // indeks pytania zadanego z Start
-const HOME_SUGG = ["Co mam w koszyku?", "Dodaj mleko", "Jakie są terminy dostawy?", "Znajdź przepis na obiad", "Ile brakuje do minimum?"];
+const HOME_SUGG = ["Co mam w koszyku?", "Dodaj mleko", "Zarezerwuj termin na jutro wieczorem", "Anuluj termin", "Zamów", "Znajdź przepis na obiad"];
 $("hSugg").innerHTML = HOME_SUGG.map((s) => `<button type="button" data-say="${esc(s)}">${esc(s)}</button>`).join("");
 $("hSugg").querySelectorAll("[data-say]").forEach((b) => (b.onclick = () => { haptic(); sendChat(b.dataset.say, "home"); }));
 function renderHomeAi() {
@@ -1181,11 +1181,27 @@ async function runPending(key, btn) {
   const p = chatLog[i].pending[j];
   btn.disabled = true; haptic();
   try {
-    await tool(p.name, p.args);
-    markPending(key, "Zrobione ✓"); toast("Gotowe"); loadHome().catch(() => {});
+    const r = await tool(p.name, p.args);
+    if (p.name === "frisco_order_confirm") {
+      if (!r.data?.placed) throw new Error(lineList(r.text)[0] || "Zamówienie nie zostało złożone");
+      const nr = String(r.data.friscoOrderId || "").split("/").pop();
+      markPending(key, `Złożone ✓ nr ${nr}`); setCount(0); loadHome().catch(() => {});
+      startPay(nr, r.data.paymentRedirect); // od razu potwierdzenie płatności
+      return;
+    }
+    if (p.name === "frisco_pay") {
+      const link = r.data?.redirect || (r.text.match(/https:\/\/\S+/) || [])[0];
+      markPending(key, r.data?.paid === true ? "Opłacone ✓" : link ? "Dokończ w banku" : "Wysłane");
+      if (link) sheet(head("Płatność") + `<p class="confirm-text">${esc(lineList(r.text)[0] || "Potwierdź płatność w banku.")}</p><a class="btn linkbtn" href="${esc(link)}" target="_blank" rel="noopener">Dokończ płatność</a>`);
+      loadHome().catch(() => {});
+      return;
+    }
+    markPending(key, "Zrobione ✓"); toast("Gotowe"); refreshAfterChange();
   } catch (e) { btn.disabled = false; toast(e.message, true); }
 }
 
+/** Po zmianie z czatu: Start i (gdy otwarty) koszyk. */
+function refreshAfterChange() { loadHome().catch(() => {}); if ($("s-cart").classList.contains("on")) loadCart(); }
 let typingTimer;
 async function sendChat(text, from) {
   text = String(text || "").trim();
@@ -1205,6 +1221,7 @@ async function sendChat(text, from) {
     const history = chatLog.filter((m) => !m.err).map((m) => ({ role: m.role, content: m.content })).slice(-10);
     const r = await api("/api/chat", { messages: history });
     chatLog.push({ role: "assistant", content: r.reply || "(brak odpowiedzi)", pending: r.pending || [], ms: r.ms });
+    if (r.done?.length) refreshAfterChange();
     if (speakOn) speak(r.reply);
   } catch (e) {
     chatLog.push({ role: "assistant", content: e.message, err: true });
