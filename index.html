@@ -332,6 +332,20 @@
   @keyframes breathe { from { transform: scale(.92); } to { transform: scale(1); } }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.5); } 100% { box-shadow: 0 0 0 14px rgba(229,72,77,0); } }
   .round[aria-pressed="true"] { background: var(--brand); color: #fff; }
+  /* Pasek głosu: anulowanie / zakończenie dyktowania, przerwanie i wyciszenie czytania (nad paskiem zakładek, w czacie nad polem) */
+  .vbar { position: fixed; z-index: 25; left: 50%; transform: translateX(-50%); bottom: calc(max(env(safe-area-inset-bottom), 10px) + 86px);
+    display: none; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 999px; background: var(--ink); color: var(--bg);
+    box-shadow: 0 8px 24px rgba(0,0,0,.25); width: max-content; max-width: calc(100% - 24px); font-size: 15px; font-weight: 600; }
+  .vbar.on { display: flex; animation: vbin .2s ease-out; }
+  #s-chat.on ~ .vbar { bottom: calc(max(env(safe-area-inset-bottom), 10px) + 150px); }
+  .vbar .vdot { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); flex: none; }
+  .vbar.rec .vdot { background: var(--red); animation: blink 1s infinite; }
+  .vbar .vt { white-space: nowrap; margin-right: 2px; font-variant-numeric: tabular-nums; } /* licznik sekund nie rusza szerokości paska */
+  .vb { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; font-size: 14px; flex: none; }
+  .vb.ghost { background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; }
+  .vb .ico { width: 17px; height: 17px; stroke-width: 2.4; }
+  @keyframes vbin { from { opacity: 0; transform: translate(-50%, 8px); } }
+  @media (max-width: 360px) { .vb span { display: none; } .vb { padding: 0 10px; } }
   /* Zamówienia: wiersze-przyciski, kafelki wydatków, szczegóły */
   .row.tap { width: 100%; text-align: left; color: inherit; }
   .row.tap:active { transform: scale(.985); }
@@ -383,6 +397,7 @@
   <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
   <symbol id="i-speaker-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
 </svg>
 
@@ -515,6 +530,7 @@
 
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="vbar" id="vbar" role="status" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"><svg class="ico"><use href="#i-check"/></svg><span></span></div>
 
 <script>
@@ -1591,16 +1607,41 @@ function unlockAudio() {
 }
 addEventListener("click", unlockAudio, { capture: true });
 addEventListener("touchend", unlockAudio, { capture: true });
+// --- pasek głosu: Anuluj / Gotowe przy dyktowaniu, Anuluj przy rozpoznawaniu, Przerwij / Wycisz przy czytaniu ---
+const VB = { mode: null, timer: null };
+function voiceBar(mode, opts = {}) {
+  const bar = $("vbar");
+  clearInterval(VB.timer); VB.mode = mode;
+  if (!mode) { bar.className = "vbar"; bar.innerHTML = ""; return; }
+  const b = (id, icon, label, ghost) => `<button type="button" class="vb ${ghost ? "ghost" : ""}" id="${id}" aria-label="${label}">${ico(icon)}<span>${label}</span></button>`;
+  const label = { rec: "Słucham…", stt: "Rozpoznaję…", speak: "Czytam" }[mode];
+  bar.className = "vbar on " + mode;
+  bar.innerHTML = `<span class="vdot"></span><span class="vt" id="vbarT">${label}</span>` + (
+    mode === "rec" ? b("vbCancel", "x", "Anuluj", true) + b("vbDone", "check", "Gotowe")
+    : mode === "stt" ? b("vbCancel", "x", "Anuluj", true)
+    : b("vbStop", "stop", "Przerwij") + (opts.auto ? b("vbMute", "speaker-off", "Wycisz", true) : ""));
+  if ($("vbCancel")) $("vbCancel").onclick = cancelDictation;
+  if ($("vbDone")) $("vbDone").onclick = () => { haptic(); if (rec) rec.stop(); if (recState) stopRecording(recState); };
+  if ($("vbStop")) $("vbStop").onclick = () => { haptic(); stopSpeaking(); };
+  if ($("vbMute")) $("vbMute").onclick = () => { haptic(); setSpeak(false); toast("Wyciszone – czytanie włączysz głośnikiem w Asystencie"); };
+  if (mode === "rec") {
+    const t0 = Date.now();
+    VB.timer = setInterval(() => { const el = $("vbarT"); if (el) el.textContent = `Słucham… ${Math.round((Date.now() - t0) / 1000)} s`; }, 500);
+  }
+}
 function stopSpeaking() {
   speakSeq++;
   ttsAudio.pause();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
+  if (VB.mode === "speak") voiceBar(null);
 }
 async function speak(text, force) {
   stopSpeaking();
+  const my = speakSeq;
+  const done = () => { if (my === speakSeq && VB.mode === "speak") voiceBar(null); };
+  voiceBar("speak", { auto: !force && speakOn }); // „Wycisz” tylko przy czytaniu samoczynnym
   const sv = serverVoice();
   if (sv && A.url && A.token) {
-    const my = speakSeq;
     try {
       const res = await fetch(A.url + "/api/tts", { method: "POST", headers: { authorization: "Bearer " + A.token, "content-type": "application/json" },
         body: JSON.stringify({ text: String(text || ""), voice: sv.id, rate: ttsRate() }) });
@@ -1609,6 +1650,7 @@ async function speak(text, force) {
       if (my !== speakSeq) return; // w międzyczasie nowe czytanie albo zatrzymanie
       if (ttsUrl) URL.revokeObjectURL(ttsUrl);
       ttsUrl = URL.createObjectURL(blob);
+      ttsAudio.onended = ttsAudio.onerror = done;
       ttsAudio.src = ttsUrl;
       await ttsAudio.play();
       return;
@@ -1616,12 +1658,13 @@ async function speak(text, force) {
       if (my !== speakSeq) return; // nie udało się – czyta głos telefonu
     }
   }
-  if (!("speechSynthesis" in window)) { if (force) toast("Ta przeglądarka nie czyta na głos", true); return; }
+  if (!("speechSynthesis" in window)) { done(); if (force) toast("Ta przeglądarka nie czyta na głos", true); return; }
   const clean = String(text || "").replace(/\[\d+\]/g, "").replace(/[*_#`]/g, "").replace(/(^|[^\p{L}])zł(?!\p{L})/gu, "$1złotych").trim(); // \b nie zna „ł” – „złotych” nie może stać się „złotychotych”
-  if (!clean) return;
+  if (!clean) return done();
   pickVoice(); // iOS: lista głosów dostępna dopiero po chwili – wybór przy każdym czytaniu
   const u = new SpeechSynthesisUtterance(clean);
   u.lang = "pl-PL"; if (plVoice) u.voice = plVoice; u.rate = ttsRate();
+  u.onend = u.onerror = done;
   speechSynthesis.speak(u);
 }
 function setSpeak(on) {
@@ -1644,6 +1687,7 @@ let sttServer = null;           // komputer rozpoznaje mowę: null – jeszcze n
 let srBroken = IOS && STANDALONE; // rozpoznawanie przeglądarki zawodzi
 let rec = null;                 // rozpoznawanie przeglądarki w toku
 let recState = null;            // nagrywanie w toku
+let sttCtrl = null;             // rozpoznawanie na komputerze w toku (AbortController)
 const isChatIn = (input) => input === $("chatIn");
 function keyboardHint(input, why) {
   input.focus();
@@ -1669,14 +1713,14 @@ function dictate(input, btn, onSend) {
 }
 
 function browserDictate(input, btn, onSend) {
-  rec = new SR(); rec.lang = "pl-PL"; rec.interimResults = true; rec.continuous = false;
+  const r = (rec = new SR()); r.lang = "pl-PL"; r.interimResults = true; r.continuous = false;
   let finalText = "", failed = false;
-  rec.onresult = (ev) => {
+  r.onresult = (ev) => {
     let interim = ""; finalText = "";
     for (const r of ev.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript));
     input.value = (finalText + interim).trim(); if (isChatIn(input)) fitInput();
   };
-  rec.onerror = (ev) => {
+  r.onerror = (ev) => {
     failed = true;
     if (ev.error === "not-allowed") toast("Zezwól na mikrofon w ustawieniach przeglądarki", true);
     else if (ev.error === "no-speech") toast("Nic nie usłyszałem – spróbuj jeszcze raz", true);
@@ -1686,13 +1730,15 @@ function browserDictate(input, btn, onSend) {
       else toast("Dyktowanie przeglądarki nie działa – stuknij mikrofon jeszcze raz (rozpozna komputer)", true);
     }
   };
-  rec.onend = () => {
+  r.onend = () => {
     btn.classList.remove("rec"); rec = null; setHint(input);
+    if (VB.mode === "rec") voiceBar(null);
+    if (r.cancelled) { input.value = ""; if (isChatIn(input)) fitInput(); return; } // Anuluj – nic nie wysyłamy
     const t = (input.value || finalText).trim();
     if (t && !failed) onSend(t);
   };
-  btn.classList.add("rec"); setHint(input, "Słucham…");
-  try { rec.start(); } catch { btn.classList.remove("rec"); rec = null; setHint(input); srBroken = true; }
+  btn.classList.add("rec"); setHint(input, "Słucham…"); voiceBar("rec");
+  try { r.start(); } catch { btn.classList.remove("rec"); rec = null; setHint(input); voiceBar(null); srBroken = true; }
 }
 
 /** Nagranie z mikrofonu (koniec po ~1,3 s ciszy, maks. 20 s), potem tekst z komputera. */
@@ -1705,7 +1751,7 @@ function startRecording(input, btn, onSend) {
     t0: Date.now(), last: Date.now(), heard: false, floor: 0.01 };
   recState = st;
   btn.classList.add("rec"); input.value = ""; if (isChatIn(input)) fitInput();
-  setHint(input, "Słucham…");
+  setHint(input, "Słucham…"); voiceBar("rec");
   navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
     .then((stream) => {
       st.stream = stream;
@@ -1741,23 +1787,40 @@ function stopRecording(st, cancel) {
   st.stream?.getTracks().forEach((t) => t.stop());
   const rate = st.ctx.sampleRate;
   st.ctx.close?.().catch?.(() => {});
-  if (cancel) return;
+  if (cancel || !st.heard) voiceBar(null);
+  if (cancel) { input.value = ""; if (isChatIn(input)) fitInput(); return; }
   if (!st.heard) return toast("Nic nie usłyszałem – spróbuj jeszcze raz", true);
   btn.classList.add("busy"); setHint(input, "Rozpoznaję mowę…");
-  fetch(A.url + "/api/stt", { method: "POST", headers: { authorization: "Bearer " + A.token, "content-type": "audio/wav" }, body: wavBlob(st.chunks, rate) })
-    .catch(() => { throw new Error("Brak połączenia z agentem – włącz Tailscale i sprawdź, czy komputer działa."); })
+  const ctrl = (sttCtrl = new AbortController());
+  voiceBar("stt");
+  fetch(A.url + "/api/stt", { method: "POST", headers: { authorization: "Bearer " + A.token, "content-type": "audio/wav" }, body: wavBlob(st.chunks, rate), signal: ctrl.signal })
+    .catch((e) => { if (e.name === "AbortError") throw e; throw new Error("Brak połączenia z agentem – włącz Tailscale i sprawdź, czy komputer działa."); })
     .then(async (res) => {
       const d = await res.json().catch(() => ({}));
       if (res.status === 503 || res.status === 404) { sttServer = false; throw Object.assign(new Error(d.error || "Rozpoznawanie mowy nie jest włączone na komputerze."), { keyboard: true }); }
       if (!res.ok) throw new Error(d.error || "Błąd " + res.status);
       sttServer = true;
+      if (ctrl.signal.aborted) return; // Anuluj w trakcie rozpoznawania
       const t = String(d.text || "").trim();
       if (!t) return toast("Nie rozpoznałem słów – spróbuj jeszcze raz", true);
       input.value = t; if (isChatIn(input)) fitInput();
       onSend(t);
     })
-    .catch((e) => (e.keyboard ? keyboardHint(input, e.message) : toast(e.message, true)))
-    .finally(() => { btn.classList.remove("busy"); setHint(input); });
+    .catch((e) => (e.name === "AbortError" ? null : e.keyboard ? keyboardHint(input, e.message) : toast(e.message, true)))
+    .finally(() => {
+      btn.classList.remove("busy"); setHint(input);
+      if (sttCtrl === ctrl) { sttCtrl = null; if (VB.mode === "stt") voiceBar(null); }
+    });
+}
+
+/** Anuluj: przerywa nagrywanie albo rozpoznawanie – nic nie jest wysyłane do asystenta. */
+function cancelDictation() {
+  haptic();
+  if (rec) { rec.cancelled = true; try { rec.abort(); } catch { rec.stop(); } }
+  if (recState) stopRecording(recState, true);
+  if (sttCtrl) { sttCtrl.abort(); sttCtrl = null; }
+  voiceBar(null);
+  toast("Anulowano dyktowanie");
 }
 
 /** Próbki Float32 → WAV 16 kHz mono 16-bit (mniej danych do wysłania; tyle potrzebuje Whisper). */
