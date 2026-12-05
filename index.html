@@ -262,8 +262,10 @@
   .aisugg { display: flex; gap: 8px; overflow-x: auto; margin: 10px -16px 0; padding: 2px 16px 4px; scrollbar-width: none; }
   .aisugg::-webkit-scrollbar { display: none; }
   .aisugg button { flex: none; padding: 8px 13px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; white-space: nowrap; }
-  .aicard { margin-top: 12px; background: var(--card); box-shadow: var(--shadow); border-radius: var(--r); padding: 14px 16px; animation: fade .2s ease; }
-  .aicard .aiq { font-size: 13px; color: var(--ink2); margin-bottom: 4px; }
+  .aicard { position: relative; margin-top: 12px; background: var(--card); box-shadow: var(--shadow); border-radius: var(--r); padding: 14px 16px; animation: fade .2s ease; }
+  .aicard .x { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; }
+  .aicard .x .ico { width: 16px; height: 16px; }
+  .aicard .aiq { font-size: 13px; color: var(--ink2); margin-bottom: 4px; padding-right: 34px; }
   .aicard .aians { font-size: 16px; line-height: 1.4; white-space: pre-wrap; }
   .aicard .aians.err { color: var(--red); }
   .aicard .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
@@ -1221,7 +1223,7 @@ function renderHomeAi() {
   const box = $("hAi"), q = homeAsk == null ? null : chatLog[homeAsk], a = q && chatLog[homeAsk + 1];
   if (!q) { box.innerHTML = ""; return; }
   const i = homeAsk + 1;
-  box.innerHTML = `<div class="aicard"><div class="aiq">${esc(q.content)}</div>${!a
+  box.innerHTML = `<div class="aicard"><button class="x" id="hAiClose" aria-label="Zamknij odpowiedź">${ico("x")}</button><div class="aiq">${esc(q.content)}</div>${!a
     ? `<div class="typing"><i></i><i></i><i></i><span id="hTypingT">myślę…</span></div>`
     : `<div class="aians ${a.err ? "err" : ""}">${esc(a.content)}</div>
       <div class="acts">${(a.pending || []).map((p, j) => a.done?.[j]
@@ -1231,6 +1233,8 @@ function renderHomeAi() {
   box.querySelectorAll("[data-run]").forEach((b) => (b.onclick = () => runPending(b.dataset.run, b)));
   box.querySelectorAll("[data-skip]").forEach((b) => (b.onclick = () => markPending(b.dataset.skip, "Pominięto")));
   if ($("hMore")) $("hMore").onclick = () => go("chat");
+  // Zamyka tylko kartę na Start – rozmowa zostaje w zakładce Asystent; odpowiedź, która jeszcze nadejdzie, nie otworzy karty ponownie.
+  $("hAiClose").onclick = () => { haptic(); homeAsk = null; renderHomeAi(); };
 }
 $("hAsk").onsubmit = (e) => { e.preventDefault(); sendChat($("hAskIn").value, "home"); $("hAskIn").blur(); };
 $("hMic").onclick = () => dictate($("hAskIn"), $("hMic"), (t) => sendChat(t, "home"));
