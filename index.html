@@ -1544,7 +1544,7 @@ async function sendChat(text, from) {
     // Start: proste pytanie (koszyk, kwota, termin, ostatnie zamówienie) – od razu komunikat serwera; reszta – myśli Asystent w swojej zakładce.
     $("hAskIn").value = ""; $("hSend").disabled = true;
     let q = null;
-    try { q = await api("/api/chat", { messages: [{ role: "user", content: text }], mode: "quick" }); } catch {}
+    try { q = await api("/api/chat", { messages: [{ role: "user", content: text }], mode: "quick", gender: voiceGender() }); } catch {}
     $("hSend").disabled = false;
     if (q && q.reply) {
       homeAsk = chatLog.length;
