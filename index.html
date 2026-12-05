@@ -895,11 +895,12 @@ $("tNotif").onclick = async () => {
   } catch (e) { closeSheet(); toast(e.message, true); }
 };
 
-$("tClear").onclick = async () => {
-  if (!(await ask("Wyczyścić koszyk?", "Wszystkie produkty zostaną usunięte z koszyka Frisco. Termin dostawy zostaje bez zmian.", "Wyczyść koszyk", true))) return;
-  try { await tool("frisco_cart_remove", { all: true, user_requested: true }); haptic(); toast("Koszyk wyczyszczony"); setCount(0); loadHome(); }
+async function clearCart() {
+  if (!(await ask("Wyczyścić koszyk?", "Wszystkie produkty zostaną usunięte z koszyka Frisco. Frisco może przy tym zwolnić zarezerwowany termin dostawy.", "Wyczyść koszyk", true))) return;
+  try { await tool("frisco_cart_remove", { all: true, user_requested: true }); haptic(); toast("Koszyk wyczyszczony"); setCount(0); refreshAfterChange(); }
   catch (e) { toast(e.message, true); }
-};
+}
+$("tClear").onclick = clearCart;
 
 // ---------- ZAMÓWIENIA (historia, podsumowania; tylko odczyt – „Zamów ponownie” dodaje do koszyka jak lista) ----------
 const MONTHS = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
@@ -1119,8 +1120,10 @@ async function loadCart() {
       ${s.toPay ? `<div class="total" style="padding-top:6px"><span>Do zapłaty z dostawą</span><b>${esc(s.toPay)}</b></div>` : ""}
       <button class="tslot" id="cSlot">${ico("truck")}<span>${esc(curSlot || "Wybierz termin dostawy")}</span>${ico("chev")}</button>
       ${A.role === "owner" ? `<button class="btn" id="cOrder" ${why ? "disabled" : ""}>Zamawiam${s.toPay ? " · " + esc(s.toPay) : ""}</button>${why ? `<p class="ordhint">${esc(why)}</p>` : ""}`
-        : `<p class="note" style="margin-top:14px">Zamówienie składa właściciel konta.</p>`}`;
+        : `<p class="note" style="margin-top:14px">Zamówienie składa właściciel konta.</p>`}
+      <button class="btn ghost" id="cClear" style="margin-top:10px;color:var(--red)">${ico("trash")} Wyczyść koszyk</button>`;
     $("cSlot").onclick = () => openSlots(loadCart);
+    $("cClear").onclick = clearCart;
     if ($("cOrder")) $("cOrder").onclick = () => { haptic(); startOrder(); };
     $("cartBox").querySelectorAll(".step button").forEach((b) => (b.onclick = () => stepQty(b)));
   } catch (e) { $("cartBox").innerHTML = ""; toast(e.message, true); }
