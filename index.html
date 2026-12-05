@@ -157,9 +157,31 @@
   .btn.ghost { background: var(--card); color: var(--ink); }
   .btn.danger { background: var(--red); }
   .btn:disabled { opacity: .5; }
+  .btn.sm { width: auto; height: 38px; padding: 0 16px; font-size: 15px; margin-top: 0; border-radius: 12px; }
   .day { margin-bottom: 14px; } .day b { display: block; font-size: 15px; margin: 0 4px 8px; }
   .slots { display: flex; flex-wrap: wrap; gap: 8px; }
-  .slot { background: var(--card); box-shadow: var(--shadow); border-radius: 12px; padding: 9px 12px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .slot { background: var(--card); box-shadow: var(--shadow); border-radius: 12px; padding: 10px 14px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); border: 1.5px solid transparent; }
+  button.slot:active { transform: scale(.96); }
+  .slot.on { background: var(--brand-soft); color: var(--brand); border-color: var(--brand); }
+  .slot.busy { animation: blink 1s infinite; } .slot:disabled:not(.on) { opacity: .45; }
+  @keyframes blink { 50% { opacity: .5; } }
+  .step { flex: none; display: flex; align-items: center; gap: 2px; background: var(--bg); border-radius: 999px; padding: 3px; }
+  .step button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--brand); box-shadow: var(--shadow); }
+  .step button:first-child { color: var(--ink2); } .step .ico { width: 16px; height: 16px; }
+  .step span { min-width: 26px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .step.busy { opacity: .55; pointer-events: none; }
+  .tslot { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 14px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); font-size: 15px; font-weight: 600; color: var(--ink); text-align: left; }
+  .tslot span { flex: 1; } .tslot .ico { width: 20px; height: 20px; color: var(--blue); } .tslot .ico:last-child { color: var(--ink3); }
+  .bigsum { text-align: center; padding: 6px 0 14px; } .bigsum span { display: block; color: var(--ink2); font-size: 14px; }
+  .bigsum b { font-size: 40px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .sumtxt { background: var(--bg); border-radius: 14px; padding: 10px 14px; font-size: 14px; line-height: 1.45; color: var(--ink2); max-height: 38vh; overflow: auto; }
+  .sumtxt p { margin: 3px 0; }
+  .linkbtn { display: grid; place-items: center; text-decoration: none; }
+  .card1 { margin-top: 4px; border-radius: 14px; background: var(--bg); padding: 12px; } .card1 > .ico { width: 26px; height: 26px; color: var(--brand); }
+  .paynow { margin-top: 14px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 14px; background: #fff; color: var(--brand2); font-weight: 700; font-size: 16px; }
+  .paynow .ico { width: 20px; height: 20px; }
+  .paynow[hidden] { display: none; }
+  button.chip { color: inherit; }
   .note { font-size: 13px; color: var(--ink2); margin: 0 4px 12px; }
   .ntf { background: var(--card); border-radius: var(--r); padding: 12px 14px; box-shadow: var(--shadow); margin-bottom: 10px; display: flex; gap: 12px; }
   .ntf .av { width: 36px; height: 36px; border-radius: 10px; }
@@ -214,6 +236,42 @@
     font-size: 13px; font-weight: 800; display: grid; place-items: center; }
   .sticky-cta { position: sticky; bottom: calc(-1 * env(safe-area-inset-bottom) - 20px); padding: 12px 0 calc(env(safe-area-inset-bottom) + 8px); background: linear-gradient(transparent, var(--bg) 30%); margin-top: 8px; }
   .link { display: block; text-align: center; color: var(--brand); font-weight: 600; font-size: 15px; padding: 12px; text-decoration: none; }
+  /* Asystent (czat) */
+  .chat-screen { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 96px); }
+  .msgs { display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 86%; padding: 10px 14px; border-radius: 20px; font-size: 16px; line-height: 1.4; white-space: pre-wrap; word-wrap: break-word; animation: fade .2s ease; }
+  .msg.me { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 6px; }
+  .msg.ai { align-self: flex-start; background: var(--card); box-shadow: var(--shadow); border-bottom-left-radius: 6px; }
+  .msg.err { background: var(--red-soft); color: var(--red); }
+  .msg .t2 { display: block; font-size: 11px; opacity: .6; margin-top: 4px; }
+  .msg .say { float: right; margin: -2px -4px 0 8px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--ink3); }
+  .msg .say .ico { width: 16px; height: 16px; }
+  .pact { align-self: flex-start; max-width: 86%; display: flex; flex-direction: column; gap: 8px; background: var(--card); border: 1.5px solid var(--brand-soft); border-radius: 16px; padding: 10px 12px; }
+  .pact b { font-size: 15px; } .pact .row2 { display: flex; gap: 8px; }
+  .pact .ghost { background: var(--bg); color: var(--ink); }
+  .pact.done { opacity: .65; border-style: dashed; }
+  .typing { align-self: flex-start; background: var(--card); box-shadow: var(--shadow); border-radius: 20px; border-bottom-left-radius: 6px; padding: 12px 14px; display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink2); }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink3); animation: dot 1.2s infinite; display: inline-block; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+  .hint { text-align: center; color: var(--ink2); padding: 8px 12px 4px; }
+  .hint .big { width: 64px; height: 64px; border-radius: 20px; margin: 4px auto 12px; display: grid; place-items: center; }
+  .hint .big .ico { width: 30px; height: 30px; }
+  .hint .sugg { justify-content: center; margin-top: 14px; }
+  .hint .sub, .pact .sub { display: block; font-size: 14px; color: var(--ink2); margin-top: 4px; }
+  .composer { position: fixed; z-index: 9; left: 12px; right: 12px; bottom: calc(max(env(safe-area-inset-bottom), 10px) + 80px); max-width: 520px; margin: 0 auto;
+    display: flex; align-items: flex-end; gap: 6px; padding: 6px; border-radius: 26px;
+    background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: saturate(180%) blur(24px); -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border: .5px solid color-mix(in srgb, var(--ink) 10%, transparent); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+  .composer textarea { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; background: none; font: inherit; font-size: 17px; line-height: 1.35; padding: 9px 4px; max-height: 120px; color: var(--ink); }
+  .cbtn { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; }
+  .cbtn .ico { width: 22px; height: 22px; }
+  .cbtn.send { background: var(--brand); color: #fff; }
+  .cbtn.send:disabled { opacity: .4; }
+  .cbtn.mic { background: var(--brand-soft); color: var(--brand); }
+  .cbtn.mic.rec { background: var(--red); color: #fff; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.5); } 100% { box-shadow: 0 0 0 14px rgba(229,72,77,0); } }
+  .round[aria-pressed="true"] { background: var(--brand); color: #fff; }
   @media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } .grid { grid-template-columns: repeat(3, 1fr); } }
 </style>
 </head>
@@ -240,6 +298,13 @@
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></symbol>
   <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-pay" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-speaker-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
 </svg>
 
@@ -261,9 +326,10 @@
     <div class="lbl" id="hItems">Koszyk</div>
     <div class="meter"><div class="bar"><div class="fill" id="hFill"></div></div><div class="cap" id="hCap">&nbsp;</div></div>
     <div class="meta">
-      <span class="chip"><svg class="ico"><use href="#i-truck"/></svg><span id="hSlot">termin –</span></span>
+      <button class="chip" id="hSlotChip"><svg class="ico"><use href="#i-truck"/></svg><span id="hSlot">termin –</span></button>
       <span class="chip" id="hPay" hidden></span>
     </div>
+    <button class="paynow" id="hPayNow" hidden><svg class="ico"><use href="#i-pay"/></svg><span>Zapłać za zamówienie</span></button>
   </div>
 
   <h3>Na skróty</h3>
@@ -297,6 +363,24 @@
   <div id="cartBox"></div>
 </section>
 
+<!-- ASYSTENT -->
+<section class="screen chat-screen" id="s-chat">
+  <div class="topbar">
+    <span class="eyebrow" id="chatStatus"><span class="dot"></span>Model lokalny</span>
+    <div style="display:flex;gap:10px">
+      <button class="round" id="btnSpeak" aria-label="Czytaj odpowiedzi na głos" aria-pressed="false"><svg class="ico"><use href="#i-speaker-off"/></svg></button>
+      <button class="round" id="btnNewChat" aria-label="Nowa rozmowa"><svg class="ico"><use href="#i-plus"/></svg></button>
+    </div>
+  </div>
+  <h1>Asystent</h1>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <form class="composer" id="composer">
+    <button type="button" class="cbtn mic" id="btnMic" aria-label="Mów"><svg class="ico"><use href="#i-mic"/></svg></button>
+    <textarea id="chatIn" rows="1" enterkeyhint="send" placeholder="Napisz albo powiedz…" aria-label="Wiadomość"></textarea>
+    <button type="submit" class="cbtn send" id="btnSend" aria-label="Wyślij"><svg class="ico"><use href="#i-send"/></svg></button>
+  </form>
+</section>
+
 <!-- LISTY -->
 <section class="screen" id="s-lists">
   <h1>Moje listy</h1>
@@ -319,9 +403,9 @@
 <nav class="tabbar" aria-label="Nawigacja">
   <button class="tab on" data-tab="home"><svg class="ico"><use href="#i-home"/></svg>Start</button>
   <button class="tab" data-tab="search"><svg class="ico"><use href="#i-search"/></svg>Szukaj</button>
+  <button class="tab" data-tab="chat"><svg class="ico"><use href="#i-chat"/></svg>Asystent</button>
   <button class="tab" data-tab="cart"><svg class="ico"><use href="#i-cart"/></svg><span class="cnt" id="cartCnt">0</span>Koszyk</button>
   <button class="tab" data-tab="recipes"><svg class="ico"><use href="#i-chef"/></svg>Przepisy</button>
-  <button class="tab" data-tab="lists"><svg class="ico"><use href="#i-list"/></svg>Listy</button>
 </nav>
 
 <div class="scrim" id="scrim"></div>
@@ -436,7 +520,7 @@ $("btnSettings").onclick = openSettings;
 
 async function hello() {
   const me = await api("/api/me");
-  A.name = me.role === "owner" ? "Połączono" : me.name; setConn(true);
+  A.name = me.role === "owner" ? "Połączono" : me.name; A.role = me.role; setConn(true);
   const h = new Date().getHours();
   $("hello").textContent = (h < 5 || h >= 18 ? "Dobry wieczór" : "Dzień dobry") + (me.role === "owner" ? "" : ", " + me.name);
 }
@@ -450,6 +534,7 @@ function parseStatus(text) {
   m = text.match(/brakuje\s*([\d\s,]+zł)\s*do minimum\s*([\d\s,]+zł)/); if (m) { s.missing = num(m[1]); s.min = num(m[2]); }
   m = text.match(/💳\s*([^|\n]+)/); if (m) s.pay = m[1].trim();
   m = text.match(/Ostatnie zamówienie:\s*(\S+)\s+(\S+)\s+(\S+)\s+([\d\s,]+zł)/); if (m) s.last = { id: m[1], date: m[2], status: m[3], total: money(m[4]) };
+  m = text.match(/(\S+)\s+\S+\s+\S+\s+[\d\s,]+zł\s*⚠️ NIEOPŁACONE/); if (m) s.unpaid = m[1];
   return s;
 }
 const STATUS_PL = { Invoiced: "zrealizowane", Delivered: "dostarczone", New: "nowe", Placed: "złożone", Cancelled: "anulowane", InProgress: "w realizacji", Paid: "opłacone" };
@@ -462,7 +547,8 @@ async function loadHome() {
     const s = parseStatus(r.text);
     $("hAmount").textContent = s.toPay || "–";
     $("hItems").textContent = s.count != null ? `${s.count} ${plural(s.count, "produkt", "produkty", "produktów")} · ${s.products}` : "Koszyk";
-    $("hSlot").textContent = !s.slot || s.slot === "brak" ? "brak terminu" : s.slot;
+    $("hSlot").textContent = !s.slot || s.slot === "brak" ? "wybierz termin" : s.slot; curSlot = s.slot || "";
+    $("hPayNow").hidden = !s.unpaid || A.role !== "owner"; $("hPayNow").dataset.nr = s.unpaid || "";
     $("hPay").hidden = !s.pay; $("hPay").textContent = s.pay || "";
     if (s.min && s.missing > 0) {
       $("hFill").style.width = Math.min(100, ((s.min - s.missing) / s.min) * 100) + "%";
@@ -475,25 +561,126 @@ async function loadHome() {
   finally { $("hero").style.opacity = 1; }
 }
 function setCount(n) { const c = $("cartCnt"); c.textContent = n > 99 ? "99+" : n; c.classList.toggle("show", n > 0); }
+$("hPayNow").onclick = (e) => { e.stopPropagation(); startPay($("hPayNow").dataset.nr); };
 $("btnRefresh").onclick = () => { haptic(); loadHome(); };
 
 function fillSheet(html) { $("sheetBody").innerHTML = html; bindClose(); }
 
-$("tSlots").onclick = async () => {
-  sheet(head("Terminy dostawy") + skel(3));
+// ---------- TERMINY (wybór = rezerwacja okna przez frisco_shop slot; koszyk bez zmian) ----------
+const dname = (d) => new Date(d + "T12:00").toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+let curSlot = ""; // „2026-12-06 10:00–11:00” z frisco_status – do zaznaczenia wybranego okna
+async function openSlots(then) {
+  sheet(head("Wybierz termin") + skel(3));
   try {
-    const r = await tool("frisco_delivery_slots", { days: 3 });
+    const r = await tool("frisco_delivery_slots", { days: 4 });
     const lines = r.text.split(String.fromCharCode(10));
     const addr = (lines[0].match(/adres\s*\d+:\s*(.+?):?$/) || [])[1];
-    const days = lines.slice(1).map((l) => l.match(/•\s*(\d{4}-\d{2}-\d{2}):\s*(.+?)(?:\s*\((.+)\))?$/)).filter(Boolean);
-    const dname = (d) => new Date(d + "T12:00").toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
-    fillSheet(head("Terminy dostawy") + (addr ? `<p class="note">${esc(addr)}</p>` : "") +
-      (days.length ? days.map((m) => `<div class="day"><b>${esc(dname(m[1]))}</b><div class="slots">${m[2].split(",").map((x) => `<span class="slot">${esc(x.trim())}</span>`).join("")}</div>
-        ${m[3] ? `<p class="note" style="margin-top:8px">${esc(m[3])}</p>` : ""}</div>`).join("")
+    let slots = r.data?.slots;
+    if (!slots) { // starsza bramka: tylko tekst
+      slots = [];
+      for (const l of lines.slice(1)) {
+        const m = l.match(/•\s*(\d{4}-\d{2}-\d{2}):\s*(.+?)(?:\s*\((.+)\))?$/); if (!m) continue;
+        for (const x of m[2].split(",")) { const [from, to] = x.trim().split("–"); slots.push({ date: m[1], from, to }); }
+      }
+    }
+    const days = [...new Set(slots.map((s) => s.date))];
+    const dm = (d) => d.slice(8, 10) + "." + d.slice(5, 7);
+    const isCur = (s) => curSlot.includes(dm(s.date)) && curSlot.includes(s.from);
+    fillSheet(head("Wybierz termin") + (addr ? `<p class="note">${esc(addr)}</p>` : "") +
+      (days.length ? days.map((d) => `<div class="day"><b>${esc(dname(d))}</b><div class="slots">${slots.map((s, i) => s.date !== d ? "" :
+        `<button class="slot ${isCur(s) ? "on" : ""}" data-i="${i}">${esc(s.from)}–${esc(s.to)}</button>`).join("")}</div></div>`).join("")
         : `<div class="empty"><div class="big b">${ico("truck")}</div><b>Brak wolnych terminów</b>w najbliższych dniach</div>`) +
-      `<p class="note">Termin rezerwujesz przy składaniu zamówienia.</p>`);
+      `<p class="note">Dotknij godziny, aby zarezerwować okno. Koszyk się nie zmienia.</p>`);
+    $("sheetBody").querySelectorAll(".slot[data-i]").forEach((b) => (b.onclick = async () => {
+      const s = slots[+b.dataset.i];
+      haptic();
+      $("sheetBody").querySelectorAll(".slot").forEach((x) => { x.disabled = true; x.classList.toggle("on", x === b); });
+      b.classList.add("busy");
+      try {
+        const res = await tool("frisco_shop", { slot: { date: s.date, from: s.from, to: s.to }, user_requested: true });
+        const warn = res.text.split(String.fromCharCode(10)).find((l) => /Termin nie został/.test(l));
+        if (warn) throw new Error(warn.replace(/^⚠️\s*/, ""));
+        curSlot = `${dm(s.date)} ${s.from}–${s.to}`;
+        toast(`Termin: ${dname(s.date)}, ${s.from}–${s.to}`);
+        closeSheet(); loadHome().catch(() => {});
+        then?.();
+      } catch (e) {
+        toast(e.message, true);
+        $("sheetBody").querySelectorAll(".slot").forEach((x) => { x.disabled = false; x.classList.remove("busy"); });
+      }
+    }));
   } catch (e) { closeSheet(); toast(e.message, true); }
-};
+}
+$("tSlots").onclick = () => openSlots();
+$("hSlotChip").onclick = (e) => { e.stopPropagation(); openSlots(); };
+
+// ---------- ZAMÓWIENIE I PŁATNOŚĆ (tylko właściciel; zawsze podsumowanie z kwotą → „Tak” przyciskiem) ----------
+const lineList = (text) => text.split(String.fromCharCode(10)).map((l) => l.trim())
+  .filter((l) => l && !/^❓|Zapytaj użytkownika|frisco_order_confirm|frisco_pay\(|Odpowiedź →/.test(l));
+async function startOrder() {
+  sheet(head("Zamówienie") + skel(4));
+  try {
+    const r = await tool("frisco_shop", { prepare: true, delivery: "keep", user_requested: true });
+    const d = r.data || {};
+    if (!d.code) {
+      const noSlot = /termin|rezerwac/i.test(r.text);
+      fillSheet(head("Zamówienie") + `<div class="sumtxt">${lineList(r.text).map((l) => `<p>${esc(l)}</p>`).join("")}</div>
+        ${noSlot ? `<button class="btn" id="oSlot">Wybierz termin</button>` : ""}<button class="btn ghost" id="oClose">Zamknij</button>`);
+      if (noSlot) $("oSlot").onclick = () => openSlots(startOrder);
+      $("oClose").onclick = closeSheet;
+      return;
+    }
+    fillSheet(head("Potwierdź zamówienie") + `<div class="bigsum"><span>Do zapłaty</span><b>${esc(fmt(d.toPay ?? 0))}</b></div>
+      <div class="sumtxt">${lineList(r.text).filter((l) => !/kod|ważny do/i.test(l) || /^•/.test(l)).map((l) => `<p>${esc(l)}</p>`).join("")}</div>
+      <button class="btn" id="oYes">Tak, zamawiam za ${esc(fmt(d.toPay ?? 0))}</button><button class="btn ghost" id="oNo">Nie</button>
+      <p class="note">Podsumowanie ważne 15 minut. Zmiana koszyka w tym czasie – zamówienie nie zostanie złożone.</p>`);
+    $("oNo").onclick = async () => { closeSheet(); tool("frisco_order_confirm", { code: d.code, answer: "nie" }).catch(() => {}); toast("Anulowano"); };
+    $("oYes").onclick = async () => {
+      $("oYes").disabled = true; $("oNo").disabled = true; $("oYes").textContent = "Składam zamówienie…"; haptic();
+      try {
+        const c = await tool("frisco_order_confirm", { code: d.code, answer: "tak" });
+        if (!c.data?.placed) throw new Error(lineList(c.text)[0] || "Zamówienie nie zostało złożone");
+        const nr = String(c.data.friscoOrderId || "").split("/").pop();
+        fillSheet(head("Zamówienie złożone") + `<div class="empty"><div class="big g">${ico("check")}</div><b>Nr ${esc(nr || "–")}</b>Kwota ${esc(fmt(c.data.toPay ?? d.toPay ?? 0))}</div>
+          <button class="btn" id="oPay">Zapłać teraz</button>
+          ${c.data.paymentRedirect ? `<a class="btn ghost linkbtn" href="${esc(c.data.paymentRedirect)}" target="_blank" rel="noopener">Zapłać u PayU</a>` : ""}
+          <button class="btn ghost" id="oLater">Później</button>`);
+        $("oPay").onclick = () => startPay(nr);
+        $("oLater").onclick = closeSheet;
+        setCount(0); loadHome().catch(() => {});
+      } catch (e) { toast(e.message, true); $("oYes").disabled = false; $("oNo").disabled = false; $("oYes").textContent = "Spróbuj ponownie"; }
+    };
+  } catch (e) { closeSheet(); toast(e.message, true); }
+}
+async function startPay(order) {
+  sheet(head("Płatność") + skel(3));
+  try {
+    const r = await tool("frisco_pay", { user_requested: true, ...(order ? { order } : {}) });
+    const d = r.data || {};
+    if (!d.code) {
+      fillSheet(head("Płatność") + `<div class="sumtxt">${lineList(r.text).map((l) => `<p>${esc(l)}</p>`).join("")}</div><button class="btn ghost" id="pClose">Zamknij</button>`);
+      $("pClose").onclick = closeSheet; return;
+    }
+    const card = d.card ? `${d.card.brand} •••• ${d.card.last4}` : "zapisana karta";
+    fillSheet(head("Potwierdź płatność") + `<div class="bigsum"><span>Zamówienie ${esc(d.order)}</span><b>${esc(fmt(d.amount ?? 0))}</b></div>
+      <div class="row card1">${ico("pay")}<div class="body"><div class="t">${esc(card)}</div><div class="s">PayU · bank może poprosić o potwierdzenie</div></div></div>
+      <button class="btn" id="pYes">Tak, płacę ${esc(fmt(d.amount ?? 0))}</button><button class="btn ghost" id="pNo">Nie</button>`);
+    $("pNo").onclick = () => { closeSheet(); tool("frisco_pay", { code: d.code, answer: "nie" }).catch(() => {}); toast("Anulowano"); };
+    $("pYes").onclick = async () => {
+      $("pYes").disabled = true; $("pNo").disabled = true; $("pYes").textContent = "Płacę…"; haptic();
+      try {
+        const p = await tool("frisco_pay", { code: d.code, answer: "tak" });
+        const link = p.data?.redirect || (p.text.match(/https:\/\/\S+/) || [])[0];
+        const ok = p.data?.paid === true;
+        fillSheet(head(ok ? "Opłacone" : "Płatność") + `<div class="empty"><div class="big ${ok ? "g" : "b"}">${ico(ok ? "check" : "pay")}</div>
+          <b>${ok ? "Zamówienie opłacone" : link ? "Potwierdź w banku" : "Płatność wysłana"}</b>${esc(lineList(p.text)[0] || "")}</div>
+          ${link ? `<a class="btn linkbtn" href="${esc(link)}" target="_blank" rel="noopener">${p.data?.paid === "browser" ? "Otwórz frisco.pl" : "Dokończ płatność"}</a>` : ""}
+          <button class="btn ghost" id="pDone">Gotowe</button>`);
+        $("pDone").onclick = () => { closeSheet(); loadHome().catch(() => {}); };
+      } catch (e) { toast(e.message, true); $("pYes").disabled = false; $("pNo").disabled = false; $("pYes").textContent = "Spróbuj ponownie"; }
+    };
+  } catch (e) { closeSheet(); toast(e.message, true); }
+}
 
 $("tNotif").onclick = async () => {
   sheet(head("Powiadomienia") + skel(3));
@@ -585,16 +772,42 @@ async function loadCart() {
     const total = lines.reduce((s, l) => s + (l.total ?? (l.unitPrice ?? 0) * l.quantity), 0);
     $("cartBox").innerHTML = `<div class="group">${lines.map((l) => `<div class="row">${thumb(l.imageUrl, l.name || "?")}
       <div class="body"><div class="t">${esc(l.name || "Produkt " + l.productId)}</div><div class="s">${l.unitPrice != null ? fmt(l.unitPrice) + " / szt." : ""}</div></div>
-      <span class="qty">× ${esc(l.quantity)}</span>
-      <button class="del" data-id="${esc(l.productId)}" data-n="${esc(l.name || "")}" aria-label="Usuń z koszyka">${ico("trash")}</button></div>`).join("")}</div>
-      <div class="total"><span>Razem produkty</span><b>${fmt(total)}</b></div>
-      <p class="note" style="margin-top:14px">Zamówienie złożysz w czacie z agentem albo w aplikacji Frisco.</p>`;
-    $("cartBox").querySelectorAll(".del").forEach((b) => (b.onclick = async () => {
-      if (!(await ask("Usunąć produkt?", b.dataset.n, "Usuń", true))) return;
-      try { await tool("frisco_cart_remove", { product_ids: [b.dataset.id], user_requested: true }); haptic(); toast("Usunięto"); loadCart(); }
-      catch (e) { toast(e.message, true); }
-    }));
+      <div class="step" data-id="${esc(l.productId)}" data-q="${esc(l.quantity)}" data-n="${esc(l.name || "")}">
+        <button data-d="-1" aria-label="Mniej">${ico(l.quantity > 1 ? "minus" : "trash")}</button><span>${esc(l.quantity)}</span><button data-d="1" aria-label="Więcej">${ico("plus")}</button></div></div>`).join("")}</div>
+      <div class="total"><span>Razem produkty</span><b id="cartTotal">${fmt(total)}</b></div>
+      <button class="tslot" id="cSlot">${ico("truck")}<span>${esc(curSlot && curSlot !== "brak" ? curSlot : "Wybierz termin dostawy")}</span>${ico("chev")}</button>
+      ${A.role === "owner" ? `<button class="btn" id="cOrder">Zamów i zapłać</button>` : `<p class="note" style="margin-top:14px">Zamówienie składa właściciel konta.</p>`}`;
+    $("cSlot").onclick = () => openSlots(loadCart);
+    if ($("cOrder")) $("cOrder").onclick = () => { haptic(); startOrder(); };
+    $("cartBox").querySelectorAll(".step button").forEach((b) => (b.onclick = () => stepQty(b)));
   } catch (e) { $("cartBox").innerHTML = ""; toast(e.message, true); }
+}
+
+// +/− w koszyku: krótka seria kliknięć = jeden zapis (ilość docelowa); 1 → − pyta o usunięcie.
+const stepT = {};
+async function stepQty(b) {
+  const box = b.closest(".step"), id = box.dataset.id;
+  let q = +box.dataset.q + +b.dataset.d;
+  if (q > 99) return;
+  if (q < 1) {
+    if (!(await ask("Usunąć produkt?", box.dataset.n, "Usuń", true))) return;
+    box.classList.add("busy");
+    try { await tool("frisco_cart_remove", { product_ids: [id], user_requested: true }); haptic(); toast("Usunięto"); loadCart(); }
+    catch (e) { box.classList.remove("busy"); toast(e.message, true); }
+    return;
+  }
+  haptic();
+  box.dataset.q = q; box.querySelector("span").textContent = q;
+  box.querySelector('[data-d="-1"]').innerHTML = ico(q > 1 ? "minus" : "trash");
+  clearTimeout(stepT[id]);
+  stepT[id] = setTimeout(async () => {
+    box.classList.add("busy");
+    try {
+      const r = await tool("frisco_cart_set_quantity", { product_id: id, quantity: q, user_requested: true });
+      if (/^⚠️/.test(r.text)) toast(r.text.split(String.fromCharCode(10))[0].replace(/^⚠️\s*/, ""), true);
+      loadCart();
+    } catch (e) { toast(e.message, true); loadCart(); }
+  }, 600);
 }
 
 // ---------- LISTY ----------
@@ -790,6 +1003,144 @@ async function openDb(id) {
     });
   } catch (e) { closeSheet(); toast(e.message, true); }
 }
+
+// ---------- asystent (czat z modelem na komputerze, pisemnie i głosowo) ----------
+const CHAT_KEY = "chatHistory";
+let chatLog = (() => { try { return JSON.parse(localStorage.getItem(CHAT_KEY) || "[]"); } catch { return []; } })();
+let chatBusy = false, speakOn = localStorage.getItem("chatSpeak") === "1";
+const saveChat = () => localStorage.setItem(CHAT_KEY, JSON.stringify(chatLog.slice(-30)));
+const CHAT_SUGG = ["Co mam w koszyku?", "Dodaj mleko", "Jakie są terminy dostawy?", "Znajdź przepis na zupę dyniową"];
+
+function renderChat() {
+  const box = $("msgs");
+  if (!chatLog.length) {
+    box.innerHTML = `<div class="hint"><div class="big ic g"><svg class="ico"><use href="#i-chat"/></svg></div>
+      <b>Zapytaj albo wydaj polecenie</b><div class="sub">Pisz lub naciśnij mikrofon i mów po polsku. Zmiany w koszyku zatwierdzasz przyciskiem.</div>
+      <div class="sugg">${CHAT_SUGG.map((s) => `<button data-say="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>`;
+    box.querySelectorAll("[data-say]").forEach((b) => (b.onclick = () => sendChat(b.dataset.say)));
+    return;
+  }
+  box.innerHTML = chatLog.map((m, i) => {
+    if (m.role === "user") return `<div class="msg me">${esc(m.content)}</div>`;
+    const acts = (m.pending || []).map((p, j) => `<div class="pact ${m.done?.[j] ? "done" : ""}"><b>${esc(p.label.charAt(0).toUpperCase() + p.label.slice(1))}</b>
+      ${m.done?.[j] ? `<span class="sub">${esc(m.done[j])}</span>` : `<div class="row2"><button class="btn sm" data-run="${i}:${j}">Wykonaj</button><button class="btn sm ghost" data-skip="${i}:${j}">Pomiń</button></div>`}</div>`).join("");
+    return `<div class="msg ai ${m.err ? "err" : ""}">${m.err ? "" : `<button class="say" data-speak="${i}" aria-label="Przeczytaj"><svg class="ico"><use href="#i-speaker"/></svg></button>`}${esc(m.content)}${m.ms ? `<span class="t2">${(m.ms / 1000).toFixed(1).replace(".", ",")} s</span>` : ""}</div>${acts}`;
+  }).join("") + (chatBusy ? `<div class="typing" id="typing"><i></i><i></i><i></i><span id="typingT">myślę…</span></div>` : "");
+  box.querySelectorAll("[data-speak]").forEach((b) => (b.onclick = () => speak(chatLog[+b.dataset.speak].content, true)));
+  box.querySelectorAll("[data-run]").forEach((b) => (b.onclick = () => runPending(b.dataset.run, b)));
+  box.querySelectorAll("[data-skip]").forEach((b) => (b.onclick = () => markPending(b.dataset.skip, "Pominięto")));
+  requestAnimationFrame(() => scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }));
+}
+
+function markPending(key, text) {
+  const [i, j] = key.split(":").map(Number);
+  chatLog[i].done = { ...(chatLog[i].done || {}), [j]: text };
+  saveChat(); renderChat();
+}
+async function runPending(key, btn) {
+  const [i, j] = key.split(":").map(Number);
+  const p = chatLog[i].pending[j];
+  btn.disabled = true; haptic();
+  try {
+    await tool(p.name, p.args);
+    markPending(key, "Zrobione ✓"); toast("Gotowe"); loadHome().catch(() => {});
+  } catch (e) { btn.disabled = false; toast(e.message, true); }
+}
+
+let typingTimer;
+async function sendChat(text) {
+  text = String(text || "").trim();
+  if (!text || chatBusy) return;
+  unlockSpeech();
+  chatLog.push({ role: "user", content: text }); chatBusy = true;
+  $("chatIn").value = ""; fitInput(); $("btnSend").disabled = true;
+  renderChat();
+  const t0 = Date.now();
+  typingTimer = setInterval(() => { const el = $("typingT"); if (el) el.textContent = `myślę… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
+  try {
+    const history = chatLog.filter((m) => !m.err).map((m) => ({ role: m.role, content: m.content })).slice(-10);
+    const r = await api("/api/chat", { messages: history });
+    chatLog.push({ role: "assistant", content: r.reply || "(brak odpowiedzi)", pending: r.pending || [], ms: r.ms });
+    if (speakOn) speak(r.reply);
+  } catch (e) {
+    chatLog.push({ role: "assistant", content: e.message, err: true });
+  } finally {
+    clearInterval(typingTimer); chatBusy = false; $("btnSend").disabled = false;
+    saveChat(); renderChat();
+  }
+}
+
+// --- czytanie na głos (synteza mowy, głos polski) ---
+let plVoice = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter((v) => /^pl/i.test(v.lang));
+  plVoice = vs.find((v) => /premium|enhanced|zosia|ewa|paulina/i.test(v.name)) || vs[0] || null;
+}
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let speechUnlocked = false;
+function unlockSpeech() { // iOS: pierwsza wypowiedź musi zacząć się w geście użytkownika
+  if (speechUnlocked || !speakOn || !("speechSynthesis" in window)) return;
+  speechUnlocked = true;
+  const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u);
+}
+function speak(text, force) {
+  if (!("speechSynthesis" in window)) { if (force) toast("Ta przeglądarka nie czyta na głos", true); return; }
+  speechSynthesis.cancel();
+  const clean = String(text || "").replace(/\[\d+\]/g, "").replace(/[*_#`]/g, "").replace(/\bzł\b/g, "złotych").trim();
+  if (!clean) return;
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = "pl-PL"; if (plVoice) u.voice = plVoice; u.rate = 1.02;
+  speechSynthesis.speak(u);
+}
+function setSpeak(on) {
+  speakOn = on; localStorage.setItem("chatSpeak", on ? "1" : "0");
+  const b = $("btnSpeak"); b.setAttribute("aria-pressed", String(on));
+  b.querySelector("use").setAttribute("href", on ? "#i-speaker" : "#i-speaker-off");
+  if (!on && "speechSynthesis" in window) speechSynthesis.cancel();
+}
+$("btnSpeak").onclick = () => { haptic(); setSpeak(!speakOn); if (speakOn) { speechUnlocked = false; unlockSpeech(); toast("Odpowiedzi czytane na głos"); } };
+setSpeak(speakOn);
+
+// --- dyktowanie (rozpoznawanie mowy po polsku) ---
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+$("btnMic").onclick = () => {
+  haptic();
+  if (rec) { rec.stop(); return; }
+  if (!SR) { $("chatIn").focus(); toast("Użyj mikrofonu na klawiaturze, aby dyktować", false); return; }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  unlockSpeech();
+  rec = new SR(); rec.lang = "pl-PL"; rec.interimResults = true; rec.continuous = false;
+  let finalText = "";
+  rec.onresult = (ev) => {
+    let interim = ""; finalText = "";
+    for (const r of ev.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript));
+    $("chatIn").value = (finalText + interim).trim(); fitInput();
+  };
+  rec.onerror = (ev) => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") toast("Zezwól na mikrofon w ustawieniach przeglądarki", true); };
+  rec.onend = () => {
+    $("btnMic").classList.remove("rec"); rec = null;
+    const t = ($("chatIn").value || finalText).trim();
+    if (t) sendChat(t);
+  };
+  $("btnMic").classList.add("rec");
+  try { rec.start(); } catch { $("btnMic").classList.remove("rec"); rec = null; }
+};
+
+function fitInput() { const t = $("chatIn"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; }
+$("chatIn").oninput = fitInput;
+$("chatIn").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat($("chatIn").value); } };
+$("composer").onsubmit = (e) => { e.preventDefault(); sendChat($("chatIn").value); };
+$("btnNewChat").onclick = () => { if (chatBusy) return; chatLog = []; saveChat(); if ("speechSynthesis" in window) speechSynthesis.cancel(); renderChat(); };
+
+loaders.chat = async () => {
+  renderChat();
+  try {
+    const s = await api("/api/chat/status");
+    $("chatStatus").innerHTML = `<span class="dot ${s.ok ? "ok" : "bad"}"></span>${esc(s.ok ? s.model : /Brak modelu/.test(s.error || "") ? "Brak modelu" : "Ollama wyłączona")}`;
+    $("chatStatus").onclick = s.ok ? null : () => toast(s.error || "Model niedostępny", true);
+  } catch (e) { $("chatStatus").innerHTML = `<span class="dot bad"></span>${esc(e.message)}`; }
+};
 
 // ---------- start ----------
 suggestions();
