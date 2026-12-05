@@ -197,7 +197,7 @@
   .card1 { margin-top: 4px; border-radius: 14px; background: var(--bg); padding: 12px; } .card1 > .ico { width: 26px; height: 26px; color: var(--brand); }
   .paynow { margin-top: 14px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 14px; background: #fff; color: var(--brand2); font-weight: 700; font-size: 16px; }
   .paynow .ico { width: 20px; height: 20px; }
-  .paynow[hidden] { display: none; }
+  .paynow[hidden], .round[hidden] { display: none; }
   button.chip { color: inherit; }
   .note { font-size: 13px; color: var(--ink2); margin: 0 4px 12px; }
   .ntf { background: var(--card); border-radius: var(--r); padding: 12px 14px; box-shadow: var(--shadow); margin-bottom: 10px; display: flex; gap: 12px; }
@@ -492,7 +492,9 @@
 <!-- KOSZYK -->
 <section class="screen" id="s-cart">
   <div class="topbar"><span class="eyebrow">Frisco</span>
-    <button class="round" id="btnCartRefresh" aria-label="Odśwież koszyk"><svg class="ico"><use href="#i-refresh"/></svg></button></div>
+    <div style="display:flex;gap:10px">
+      <button class="round" id="btnCartClear" aria-label="Wyczyść koszyk" style="color:var(--red)" hidden><svg class="ico"><use href="#i-trash"/></svg></button>
+      <button class="round" id="btnCartRefresh" aria-label="Odśwież koszyk"><svg class="ico"><use href="#i-refresh"/></svg></button></div></div>
   <h1>Koszyk</h1>
   <div id="cartBox"></div>
 </section>
@@ -901,6 +903,7 @@ async function clearCart() {
   catch (e) { toast(e.message, true); }
 }
 $("tClear").onclick = clearCart;
+$("btnCartClear").onclick = clearCart;
 
 // ---------- ZAMÓWIENIA (historia, podsumowania; tylko odczyt – „Zamów ponownie” dodaje do koszyka jak lista) ----------
 const MONTHS = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
@@ -1105,6 +1108,7 @@ async function loadCart() {
     // „Zamawiam” aktywny, gdy koszyk osiąga minimum i termin jest zarezerwowany.
     const why = !st ? "Nie udało się sprawdzić minimum i terminu" : s.missing > 0 ? `Brakuje ${fmt(s.missing)} do minimum ${fmt(s.min)}` : !curSlot ? "Wybierz termin dostawy, aby zamówić" : "";
     setCount(lines.length);
+    $("btnCartClear").hidden = !lines.length;
     if (!lines.length) {
       $("cartBox").innerHTML = `<div class="empty"><div class="big g">${ico("cart")}</div><b>Koszyk jest pusty</b>Dodaj produkty z wyszukiwarki albo całą listę.
         <button class="btn" style="margin-top:20px" id="emptyGo">Szukaj produktów</button></div>`;
@@ -1120,10 +1124,8 @@ async function loadCart() {
       ${s.toPay ? `<div class="total" style="padding-top:6px"><span>Do zapłaty z dostawą</span><b>${esc(s.toPay)}</b></div>` : ""}
       <button class="tslot" id="cSlot">${ico("truck")}<span>${esc(curSlot || "Wybierz termin dostawy")}</span>${ico("chev")}</button>
       ${A.role === "owner" ? `<button class="btn" id="cOrder" ${why ? "disabled" : ""}>Zamawiam${s.toPay ? " · " + esc(s.toPay) : ""}</button>${why ? `<p class="ordhint">${esc(why)}</p>` : ""}`
-        : `<p class="note" style="margin-top:14px">Zamówienie składa właściciel konta.</p>`}
-      <button class="btn ghost" id="cClear" style="margin-top:10px;color:var(--red)">${ico("trash")} Wyczyść koszyk</button>`;
+        : `<p class="note" style="margin-top:14px">Zamówienie składa właściciel konta.</p>`}`;
     $("cSlot").onclick = () => openSlots(loadCart);
-    $("cClear").onclick = clearCart;
     if ($("cOrder")) $("cOrder").onclick = () => { haptic(); startOrder(); };
     $("cartBox").querySelectorAll(".step button").forEach((b) => (b.onclick = () => stepQty(b)));
   } catch (e) { $("cartBox").innerHTML = ""; toast(e.message, true); }
