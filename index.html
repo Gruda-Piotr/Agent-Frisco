@@ -432,7 +432,7 @@
 <!-- ASYSTENT -->
 <section class="screen chat-screen" id="s-chat">
   <div class="topbar">
-    <span class="eyebrow" id="chatStatus"><span class="dot"></span>Model lokalny</span>
+    <span class="eyebrow" id="chatStatus"><span class="dot"></span>Asystent</span>
     <div style="display:flex;gap:10px">
       <button class="round" id="btnSpeak" aria-label="Czytaj odpowiedzi na głos" aria-pressed="false"><svg class="ico"><use href="#i-speaker-off"/></svg></button>
       <button class="round" id="btnNewChat" aria-label="Nowa rozmowa"><svg class="ico"><use href="#i-plus"/></svg></button>
@@ -1481,8 +1481,8 @@ loaders.chat = async () => {
   renderChat();
   try {
     const s = await api("/api/chat/status");
-    $("chatStatus").innerHTML = `<span class="dot ${s.ok ? "ok" : "bad"}"></span>${esc(s.ok ? s.model : /Brak modelu/.test(s.error || "") ? "Brak modelu" : "Ollama wyłączona")}`;
-    $("chatStatus").onclick = s.ok ? null : () => toast(s.error || "Model niedostępny", true);
+    $("chatStatus").innerHTML = `<span class="dot ${s.ok ? "ok" : "bad"}"></span>${esc(s.ok ? s.model : /Brak modelu/.test(s.error || "") ? "Brak modelu" : "Model niedostępny")}`;
+    $("chatStatus").onclick = s.error ? () => toast(s.error, !s.ok) : null; // np. „Claude niedostępny: …” przy zapasowym modelu
   } catch (e) { $("chatStatus").innerHTML = `<span class="dot bad"></span>${esc(e.message)}`; }
 };
 
