@@ -230,6 +230,20 @@
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .rc { text-align: left; background: var(--card); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; transition: transform .12s; }
   .rc:active { transform: scale(.97); }
+  .rc { position: relative; }
+  .rc.sel { box-shadow: 0 0 0 3px var(--brand), var(--shadow); }
+  /* Kółko zaznaczenia na zdjęciu – kilka przepisów naraz do koszyka */
+  .pick { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,.35); border: 2px solid #fff;
+    display: grid; place-items: center; color: #fff; z-index: 1; }
+  .pick::before { content: ""; position: absolute; inset: -9px; }
+  .pick .ico { width: 16px; height: 16px; stroke-width: 3; opacity: 0; }
+  .rc.sel .pick { background: var(--brand); border-color: var(--brand); }
+  .rc.sel .pick .ico { opacity: 1; }
+  .selbar { position: fixed; z-index: 12; left: 50%; transform: translateX(-50%); bottom: calc(max(env(safe-area-inset-bottom), 10px) + 86px);
+    display: none; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 999px; background: var(--ink); color: var(--bg);
+    box-shadow: 0 8px 24px rgba(0,0,0,.25); width: max-content; max-width: calc(100% - 24px); font-size: 15px; font-weight: 600; }
+  #s-recipes.on ~ .selbar.on { display: flex; animation: vbin .2s ease-out; }
+  .selbar .vt { white-space: nowrap; margin-right: 2px; }
   .rc .ph { aspect-ratio: 1 / 1; background: var(--brand-soft) center / cover no-repeat; position: relative; display: grid; place-items: center; color: var(--brand); }
   .rc .ph .ico { width: 34px; height: 34px; opacity: .6; }
   .rc .when { position: absolute; left: 8px; top: 8px; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,.55); color: #fff; }
@@ -531,6 +545,9 @@
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
 <div class="vbar" id="vbar" role="status" aria-live="polite"></div>
+<div class="selbar" id="selbar" role="status" aria-live="polite"><span class="vt" id="selT"></span>
+  <button type="button" class="vb ghost" id="selClear" aria-label="Odznacz wszystkie"><svg class="ico"><use href="#i-x"/></svg><span>Odznacz</span></button>
+  <button type="button" class="vb" id="selCart" aria-label="Składniki zaznaczonych do koszyka"><svg class="ico"><use href="#i-cart"/></svg><span>Do koszyka</span></button></div>
 <div class="toast" id="toast" role="status"><svg class="ico"><use href="#i-check"/></svg><span></span></div>
 
 <script>
@@ -1159,7 +1176,7 @@ async function loadLists() {
 // ---------- PRZEPISY ----------
 const MEALS = { sniadanie: "Śniadanie", obiad: "Obiad", kolacja: "Kolacja", lunchbox: "Lunchbox", przekaska: "Przekąska", owoce: "Owoce" };
 const DIFF = { easy: "łatwy", medium: "średni", advanced: "trudny" };
-const R = { src: "tm", view: "kalendarz", week: 0, meal: "all", cats: null, db: null, seq: 0 };
+const R = { src: "tm", view: "kalendarz", week: 0, meal: "all", cats: null, db: null, seq: 0, sel: new Map() };
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function weekOf(offset) {
   const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset * 7);
@@ -1211,14 +1228,52 @@ $("rq").addEventListener("keydown", (e) => {
 
 const gridSkel = () => `<div class="grid">${Array.from({ length: 4 }, () => `<div class="rc"><div class="ph sk"></div><div class="bd"><div class="sk" style="height:13px;width:85%"></div><div class="sk" style="height:10px;width:45%;margin-top:8px"></div></div></div>`).join("")}</div>`;
 const fmtK = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(".", ",") + " tys." : n);
-function card(c, attr = "ck") {
+function card(c, attr) {
+  if (typeof attr !== "string") attr = "ck"; // .map(card) podaje indeks jako drugi argument – wtedy karta nie dawała się otworzyć
+  const key = (attr === "db" ? "db:" : "tm:") + c.id;
   const bg = c.image ? ` style="background-image:url('${esc(encodeURI(c.image))}')"` : "";
   const meta = [c.minutes ? `${ico("clock").replace('class="ico"', 'class="ico" style="width:13px;height:13px;display:inline;vertical-align:-2px"')} ${c.minutes} min` : "",
     c.rating ? `<span><span class="star">★</span> ${String(c.rating).replace(".", ",")}${c.ratings ? ` (${fmtK(c.ratings)})` : ""}</span>` : ""].filter(Boolean).join("");
-  return `<button class="rc" data-${attr}="${esc(c.id)}"><div class="ph"${bg}>${c.image ? "" : ico("chef")}</div>
+  return `<button class="rc ${R.sel.has(key) ? "sel" : ""}" data-${attr}="${esc(c.id)}"><span class="pick" role="checkbox" aria-checked="${R.sel.has(key)}" aria-label="Zaznacz do koszyka" data-pick="${esc(key)}" data-name="${esc(c.name)}">${ico("check")}</span><div class="ph"${bg}>${c.image ? "" : ico("chef")}</div>
     <div class="bd"><div class="t">${esc(c.name)}</div>${meta ? `<div class="s">${meta}</div>` : ""}</div></button>`;
 }
-const bindCards = (root) => root.querySelectorAll("[data-ck]").forEach((b) => (b.onclick = () => openCk(b.dataset.ck)));
+const bindCards = (root) => { root.querySelectorAll("[data-ck]").forEach((b) => (b.onclick = () => openCk(b.dataset.ck))); bindPicks(root); };
+
+// Zaznaczanie kilku przepisów: kółko na zdjęciu; pasek „N przepisów · Do koszyka” nad zakładkami. Zaznaczenie trzyma się przy zmianie widoku.
+const PICK_MAX = 10; // frisco_shop: do 10 przepisów Cookidoo i 10 z bazy naraz
+function bindPicks(root) {
+  root.querySelectorAll("[data-pick]").forEach((p) => (p.onclick = (e) => {
+    e.stopPropagation(); e.preventDefault(); haptic();
+    const key = p.dataset.pick, kind = key.slice(0, 3);
+    if (R.sel.has(key)) R.sel.delete(key);
+    else {
+      if ([...R.sel.keys()].filter((k) => k.startsWith(kind)).length >= PICK_MAX) return toast(`Naraz najwyżej ${PICK_MAX} przepisów`, true);
+      R.sel.set(key, p.dataset.name);
+    }
+    document.querySelectorAll(`[data-pick="${CSS.escape(key)}"]`).forEach((x) => { x.setAttribute("aria-checked", String(R.sel.has(key))); x.closest(".rc")?.classList.toggle("sel", R.sel.has(key)); });
+    renderSelbar();
+  }));
+}
+function renderSelbar() {
+  const n = R.sel.size;
+  $("selbar").classList.toggle("on", n > 0);
+  $("selT").textContent = `${n} ${plural(n, "przepis", "przepisy", "przepisów")}`;
+}
+$("selClear").onclick = () => {
+  haptic(); R.sel.clear(); renderSelbar();
+  document.querySelectorAll(".rc.sel").forEach((c) => { c.classList.remove("sel"); c.querySelector(".pick")?.setAttribute("aria-checked", "false"); });
+};
+$("selCart").onclick = async () => {
+  const keys = [...R.sel.keys()], tm = keys.filter((k) => k.startsWith("tm:")).map((k) => k.slice(3)), db = keys.filter((k) => k.startsWith("db:")).map((k) => +k.slice(3));
+  const names = [...R.sel.values()];
+  if (!(await ask("Składniki do koszyka?", `${names.length} ${plural(names.length, "przepis", "przepisy", "przepisów")}: ${names.slice(0, 4).join(", ")}${names.length > 4 ? " …" : ""}. Agent dobierze produkty Frisco (bez przypraw i zapasów kuchennych), ilości się sumują. Termin bez zmian.`, "Dodaj do koszyka"))) return;
+  toast("Dobieram produkty…");
+  try {
+    if (tm.length) await tool("frisco_shop", { cookidoo: tm, delivery: "keep", user_requested: true });
+    if (db.length) await tool("frisco_shop", { recipe: db, delivery: "keep", user_requested: true });
+    haptic(); toast("Składniki w koszyku"); $("selClear").onclick(); loadHome();
+  } catch (e) { toast(e.message, true); }
+};
 
 async function loadRecipes() {
   const seq = ++R.seq, box = $("rbox");
@@ -1362,6 +1417,7 @@ function renderDb() {
   $("rbox").innerHTML = `<p class="note">${list.length} ${plural(list.length, "przepis", "przepisy", "przepisów")}${list.length > shown.length ? " – pokazuję 60, zawęź wyszukiwanie" : ""}</p>
     <div class="grid">${shown.map((r) => card({ id: r.id, name: r.name, image: r.imageUrl, minutes: r.minutes }, "db")).join("")}</div>`;
   $("rbox").querySelectorAll("[data-db]").forEach((b) => (b.onclick = () => openDb(+b.dataset.db)));
+  bindPicks($("rbox"));
 }
 async function openDb(id) {
   sheet(head("Przepis") + skel(4));
