@@ -282,6 +282,12 @@
   .swatches i { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(150deg, var(--sw1), var(--sw2)); box-shadow: 0 0 0 3px var(--bg), 0 0 0 3px transparent; transition: box-shadow .15s; }
   .swatches button.on i { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5.5px var(--sw2); }
   .swatches button.on { color: var(--ink); font-weight: 600; }
+  .vlist { display: grid; gap: 8px; margin-bottom: 12px; }
+  .vlist button { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--card); color: var(--ink); text-align: left; font-size: 15px; }
+  .vlist button b { flex: 1; font-weight: 600; }
+  .vlist button span { font-size: 12px; color: var(--ink2); }
+  .vlist button .ico { width: 18px; height: 18px; color: var(--brand); }
+  .vlist button.on { box-shadow: inset 0 0 0 2px var(--brand); }
   .cursl { display: flex; align-items: center; gap: 12px; background: var(--card); box-shadow: var(--shadow); border-radius: var(--r); padding: 12px; margin-bottom: 14px; }
   .cursl .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
   .cursl .body { flex: 1; min-width: 0; } .cursl span { display: block; font-size: 13px; color: var(--ink2); } .cursl b { font-size: 16px; }
@@ -606,12 +612,13 @@ function bindLook() {
 function openSettings() {
   sheet(`${head("Ustawienia")}
     ${lookHtml()}
+    ${voiceHtml()}
     <div class="setlbl">Połączenie z agentem</div>
     <p class="note">Aplikacja łączy się z agentem na Twoim komputerze przez Tailscale.</p>
     <label class="field"><span>Adres agenta</span><input id="fUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://komputer.nazwa.ts.net" value="${esc(A.url)}"></label>
     <label class="field"><span>Token</span><input id="fToken" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(A.token)}"></label>
     <button class="btn" id="fSave">Połącz</button>`);
-  bindLook();
+  bindLook(); bindVoice();
   $("fSave").onclick = async () => {
     A.url = $("fUrl").value.trim().replace(/\/+$/, ""); A.token = $("fToken").value.trim();
     localStorage.setItem("agentUrl", A.url); localStorage.setItem("agentToken", A.token);
@@ -1295,9 +1302,47 @@ async function sendChat(text, from) {
 
 // --- czytanie na głos (synteza mowy, głos polski) ---
 let plVoice = null;
+/** Jakość głosu: 3 – Premium/neuronowy, 2 – rozszerzony, 1 – podstawowy, 0 – sieciowy bez nazwy jakości. */
+function voiceScore(v) {
+  const id = v.name + " " + v.voiceURI;
+  if (/premium|natural|neural/i.test(id)) return 3;
+  if (/enhanced|rozszerz|google/i.test(id)) return 2;
+  return v.localService === false ? 0 : 1;
+}
+const VOICE_Q = ["Online", "Podstawowy", "Rozszerzony", "Premium"];
+function plVoices() {
+  if (!("speechSynthesis" in window)) return [];
+  const seen = new Set();
+  return speechSynthesis.getVoices().filter((v) => /^pl/i.test(v.lang) && !seen.has(v.voiceURI) && seen.add(v.voiceURI))
+    .sort((a, b) => voiceScore(b) - voiceScore(a));
+}
+/** Zapisany wybór albo najlepszy dostępny polski głos. */
 function pickVoice() {
-  const vs = speechSynthesis.getVoices().filter((v) => /^pl/i.test(v.lang));
-  plVoice = vs.find((v) => /premium|enhanced|zosia|ewa|paulina/i.test(v.name)) || vs[0] || null;
+  const vs = plVoices(), saved = localStorage.getItem("ttsVoice");
+  plVoice = vs.find((v) => v.voiceURI === saved) || vs[0] || null;
+}
+const ttsRate = () => +(localStorage.getItem("ttsRate") || 1);
+const VOICE_SAMPLE = "Dzień dobry! Mleko jest już w koszyku. Do zapłaty sto dwadzieścia siedem złotych.";
+function voiceHtml() {
+  const vs = plVoices(), cur = plVoice && plVoice.voiceURI, rate = String(ttsRate());
+  const good = vs.some((v) => voiceScore(v) >= 2);
+  return `<div class="setlbl">Głos asystenta</div>
+    ${vs.length ? `<div class="vlist" id="fVoice">${vs.map((v) => `<button data-v="${esc(v.voiceURI)}" class="${v.voiceURI === cur ? "on" : ""}"><b>${esc(v.name.replace(/\s*\(.*\)\s*$/, ""))}</b><span>${VOICE_Q[voiceScore(v)]}</span><svg class="ico"><use href="#i-speaker"/></svg></button>`).join("")}</div>`
+      : '<p class="note">Ta przeglądarka nie ma polskiego głosu.</p>'}
+    <div class="seg" id="fRate">${[["0.9", "Wolniej"], ["1", "Normalnie"], ["1.12", "Szybciej"]].map(([k, l]) => `<button data-r="${k}" class="${k === rate ? "on" : ""}">${l}</button>`).join("")}</div>
+    <p class="note">${good ? "Dotknij głosu, by posłuchać." : "Bardziej naturalny głos (bezpłatnie):"} Ustawienia iPhone'a → Dostępność → Treść mówiona → Głosy → Polski → pobierz głos oznaczony „Premium” albo „Rozszerzony”, potem otwórz tu ustawienia ponownie.</p>`;
+}
+function bindVoice() {
+  $("fVoice")?.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    haptic(); localStorage.setItem("ttsVoice", b.dataset.v); pickVoice();
+    $("fVoice").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    speak(VOICE_SAMPLE, true);
+  }));
+  $("fRate").querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    haptic(); localStorage.setItem("ttsRate", b.dataset.r);
+    $("fRate").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    speak(VOICE_SAMPLE, true);
+  }));
 }
 if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 let speechUnlocked = false;
@@ -1309,10 +1354,10 @@ function unlockSpeech() { // iOS: pierwsza wypowiedź musi zacząć się w geśc
 function speak(text, force) {
   if (!("speechSynthesis" in window)) { if (force) toast("Ta przeglądarka nie czyta na głos", true); return; }
   speechSynthesis.cancel();
-  const clean = String(text || "").replace(/\[\d+\]/g, "").replace(/[*_#`]/g, "").replace(/\bzł\b/g, "złotych").trim();
+  const clean = String(text || "").replace(/\[\d+\]/g, "").replace(/[*_#`]/g, "").replace(/(^|[^\p{L}])zł(?!\p{L})/gu, "$1złotych").trim(); // \b nie zna „ł” – „złotych” nie może stać się „złotychotych”
   if (!clean) return;
   const u = new SpeechSynthesisUtterance(clean);
-  u.lang = "pl-PL"; if (plVoice) u.voice = plVoice; u.rate = 1.02;
+  u.lang = "pl-PL"; if (plVoice) u.voice = plVoice; u.rate = ttsRate();
   speechSynthesis.speak(u);
 }
 function setSpeak(on) {
