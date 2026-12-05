@@ -5,8 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>Agent-Frisco</title>
 <meta name="description" content="Zakupy we Frisco z telefonu – koszyk, listy, wyszukiwanie i terminy dostawy.">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" id="metaTheme">
+<script>
+  // Wygląd przed pierwszym rysowaniem (bez mignięcia): kolorystyka i tryb Auto/Jasny/Ciemny z localStorage.
+  (function () {
+    var d = document.documentElement, t = localStorage.getItem("lookTheme") || "green", m = localStorage.getItem("lookMode") || "auto";
+    d.dataset.theme = t;
+    d.dataset.mode = m === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : m;
+  })();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -23,13 +30,23 @@
     --r-lg: 22px; --r: 16px; --r-sm: 12px;
     --shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 20px rgba(16,24,40,.06);
     --tabbar: 84px;
-    --topbar: #1a8f57;
+    --topbar: var(--hero2);
+    --hero1: #2fbf78; --hero2: #1a8f57; --hero3: #0c5a37; --hero-sh: rgba(15,107,65,.28);
+    color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #000000; --card: #1c1c1e; --ink: #f5f5f7; --ink2: #a1a1aa; --ink3: #6b6b73; --sep: rgba(255,255,255,.1);
-      --brand: #34c77b; --brand2: #1f9d5d; --brand-soft: #12301f; --red: #ff6b6b; --red-soft: #3a1717; --amber: #f5b94a; --amber-soft: #33270f;
-      --blue: #6b9cff; --blue-soft: #16233d; --violet: #a68bff; --violet-soft: #231b3d; --shadow: none; --topbar: #000000; }
-  }
+  /* Tryb ciemny: data-mode ustawia skrypt w <head> (Auto = jak telefon) */
+  :root[data-mode="dark"] { --bg: #000000; --card: #1c1c1e; --ink: #f5f5f7; --ink2: #a1a1aa; --ink3: #6b6b73; --sep: rgba(255,255,255,.1);
+    --brand: #34c77b; --brand2: #1f9d5d; --brand-soft: #12301f; --red: #ff6b6b; --red-soft: #3a1717; --amber: #f5b94a; --amber-soft: #33270f;
+    --blue: #6b9cff; --blue-soft: #16233d; --violet: #a68bff; --violet-soft: #231b3d; --shadow: none; --topbar: #000000; --hero-sh: rgba(0,0,0,.4); color-scheme: dark; }
+  /* Kolorystyki (ustawienia → Wygląd) */
+  :root[data-theme="blue"] { --brand: #2f6fec; --brand2: #1f4fb8; --brand-soft: #e8f0fe; --hero1: #5b9bff; --hero2: #2f6fec; --hero3: #173f9c; --hero-sh: rgba(31,79,184,.28); }
+  :root[data-theme="violet"] { --brand: #7b57e0; --brand2: #5a3bb8; --brand-soft: #efe9fd; --hero1: #a184ff; --hero2: #7b57e0; --hero3: #44288f; --hero-sh: rgba(90,59,184,.28); }
+  :root[data-theme="coral"] { --brand: #e8613c; --brand2: #b8431f; --brand-soft: #fdece5; --hero1: #ff9064; --hero2: #e8613c; --hero3: #a63a1a; --hero-sh: rgba(184,67,31,.28); }
+  :root[data-theme="rose"] { --brand: #d9666f; --brand2: #b04751; --brand-soft: #fbe9ea; --hero1: #f6b3b8; --hero2: #e07a82; --hero3: #b5525b; --hero-sh: rgba(176,71,81,.22); }
+  :root[data-mode="dark"][data-theme="blue"] { --brand: #6b9cff; --brand2: #3d74e0; --brand-soft: #16233d; }
+  :root[data-mode="dark"][data-theme="violet"] { --brand: #a68bff; --brand2: #7f5ee8; --brand-soft: #231b3d; }
+  :root[data-mode="dark"][data-theme="coral"] { --brand: #ff8a63; --brand2: #e0623a; --brand-soft: #3a1e14; }
+  :root[data-mode="dark"][data-theme="rose"] { --brand: #f08c94; --brand2: #d0646d; --brand-soft: #3a1c1f; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
   body { font: 17px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink);
@@ -55,7 +72,7 @@
 
   /* Karta koszyka (hero) */
   .hero { position: relative; overflow: hidden; border-radius: var(--r-lg); padding: 20px; color: #fff; transition: opacity .2s;
-    background: radial-gradient(120% 140% at 100% 0%, #2fbf78 0%, transparent 55%), linear-gradient(150deg, #1a8f57 0%, #0c5a37 100%); box-shadow: 0 10px 30px rgba(15,107,65,.28); }
+    background: radial-gradient(120% 140% at 100% 0%, var(--hero1) 0%, transparent 55%), linear-gradient(150deg, var(--hero2) 0%, var(--hero3) 100%); box-shadow: 0 10px 30px var(--hero-sh); }
   .hero::after { content: ""; position: absolute; right: -40px; bottom: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.07); }
   .hero .lbl { font-size: 15px; opacity: .85; }
   .hero .amount { font-size: 44px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
@@ -236,6 +253,35 @@
     font-size: 13px; font-weight: 800; display: grid; place-items: center; }
   .sticky-cta { position: sticky; bottom: calc(-1 * env(safe-area-inset-bottom) - 20px); padding: 12px 0 calc(env(safe-area-inset-bottom) + 8px); background: linear-gradient(transparent, var(--bg) 30%); margin-top: 8px; }
   .link { display: block; text-align: center; color: var(--brand); font-weight: 600; font-size: 15px; padding: 12px; text-decoration: none; }
+  /* Asystent na Start */
+  .aiask { display: flex; align-items: center; gap: 6px; margin-top: 16px; padding: 6px 6px 6px 14px; border-radius: 26px; background: var(--card); box-shadow: var(--shadow);
+    border: 1.5px solid var(--brand-soft); transition: border-color .2s; }
+  .aiask:focus-within { border-color: var(--brand); }
+  .aiask .spark { width: 22px; height: 22px; color: var(--brand); flex: none; }
+  .aiask input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 17px; padding: 9px 2px; color: var(--ink); }
+  .aisugg { display: flex; gap: 8px; overflow-x: auto; margin: 10px -16px 0; padding: 2px 16px 4px; scrollbar-width: none; }
+  .aisugg::-webkit-scrollbar { display: none; }
+  .aisugg button { flex: none; padding: 8px 13px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .aicard { margin-top: 12px; background: var(--card); box-shadow: var(--shadow); border-radius: var(--r); padding: 14px 16px; animation: fade .2s ease; }
+  .aicard .aiq { font-size: 13px; color: var(--ink2); margin-bottom: 4px; }
+  .aicard .aians { font-size: 16px; line-height: 1.4; white-space: pre-wrap; }
+  .aicard .aians.err { color: var(--red); }
+  .aicard .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  .aicard .pl { font-size: 14px; font-weight: 600; width: 100%; }
+  .aicard .more { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--brand); }
+  .aicard .typing { box-shadow: none; padding: 4px 0; background: none; }
+  /* Ustawienia: wygląd */
+  .setlbl { font-size: 13px; font-weight: 600; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; margin: 4px 0 8px; }
+  .seg { display: flex; background: var(--bg); border-radius: 12px; padding: 3px; gap: 3px; margin-bottom: 16px; }
+  .seg button { flex: 1; height: 36px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--ink2); }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 22px; }
+  .swatches button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--ink2); }
+  .swatches i { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(150deg, var(--sw1), var(--sw2)); box-shadow: 0 0 0 3px var(--bg), 0 0 0 3px transparent; transition: box-shadow .15s; }
+  .swatches button.on i { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5.5px var(--sw2); }
+  .swatches button.on { color: var(--ink); font-weight: 600; }
+  .ordhint { font-size: 14px; color: var(--ink2); text-align: center; margin-top: 8px; }
+
   /* Asystent (czat) */
   .chat-screen { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 96px); }
   .msgs { display: flex; flex-direction: column; gap: 10px; }
@@ -300,6 +346,7 @@
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
   <symbol id="i-pay" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
@@ -331,6 +378,16 @@
     </div>
     <button class="paynow" id="hPayNow" hidden><svg class="ico"><use href="#i-pay"/></svg><span>Zapłać za zamówienie</span></button>
   </div>
+
+  <!-- Asystent na Start: pole + podpowiedzi, odpowiedź w karcie poniżej -->
+  <form class="aiask" id="hAsk" autocomplete="off">
+    <svg class="ico spark"><use href="#i-spark"/></svg>
+    <input id="hAskIn" type="text" enterkeyhint="send" placeholder="Zapytaj asystenta…" aria-label="Zapytaj asystenta">
+    <button type="button" class="cbtn mic" id="hMic" aria-label="Mów"><svg class="ico"><use href="#i-mic"/></svg></button>
+    <button type="submit" class="cbtn send" id="hSend" aria-label="Wyślij"><svg class="ico"><use href="#i-send"/></svg></button>
+  </form>
+  <div class="aisugg" id="hSugg"></div>
+  <div id="hAi"></div>
 
   <h3>Na skróty</h3>
   <div class="tiles">
@@ -502,12 +559,50 @@ function ask(title, text, okLabel, danger) {
 }
 
 // ---------- ustawienia / połączenie ----------
+// ---------- wygląd: kolorystyka + tryb Auto/Jasny/Ciemny ----------
+const THEMES = [
+  { id: "green", name: "Zielony", c: ["#2fbf78", "#1a8f57"] },
+  { id: "blue", name: "Ocean", c: ["#5b9bff", "#2f6fec"] },
+  { id: "violet", name: "Fiolet", c: ["#a184ff", "#7b57e0"] },
+  { id: "coral", name: "Koral", c: ["#ff9064", "#e8613c"] },
+  { id: "rose", name: "Róż", c: ["#f6b3b8", "#e07a82"] },
+];
+const darkMq = matchMedia("(prefers-color-scheme: dark)");
+function applyLook() {
+  const d = document.documentElement, m = localStorage.getItem("lookMode") || "auto";
+  d.dataset.theme = localStorage.getItem("lookTheme") || "green";
+  d.dataset.mode = m === "auto" ? (darkMq.matches ? "dark" : "light") : m;
+  $("metaTheme").setAttribute("content", d.dataset.mode === "dark" ? "#000000" : "#f2f2f7");
+}
+darkMq.addEventListener?.("change", applyLook);
+applyLook();
+function lookHtml() {
+  const t = localStorage.getItem("lookTheme") || "green", m = localStorage.getItem("lookMode") || "auto";
+  return `<div class="setlbl">Tryb</div>
+    <div class="seg" id="fMode">${[["auto", "Auto"], ["light", "Jasny"], ["dark", "Ciemny"]].map(([k, l]) => `<button data-m="${k}" class="${k === m ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="setlbl">Kolorystyka</div>
+    <div class="swatches" id="fTheme">${THEMES.map((x) => `<button data-t="${x.id}" class="${x.id === t ? "on" : ""}" style="--sw1:${x.c[0]};--sw2:${x.c[1]}"><i></i>${x.name}</button>`).join("")}</div>`;
+}
+function bindLook() {
+  $("fMode").querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    haptic(); localStorage.setItem("lookMode", b.dataset.m); applyLook();
+    $("fMode").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  }));
+  $("fTheme").querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    haptic(); localStorage.setItem("lookTheme", b.dataset.t); applyLook();
+    $("fTheme").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  }));
+}
+
 function openSettings() {
-  sheet(`${head("Połączenie z agentem")}
+  sheet(`${head("Ustawienia")}
+    ${lookHtml()}
+    <div class="setlbl">Połączenie z agentem</div>
     <p class="note">Aplikacja łączy się z agentem na Twoim komputerze przez Tailscale.</p>
     <label class="field"><span>Adres agenta</span><input id="fUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://komputer.nazwa.ts.net" value="${esc(A.url)}"></label>
     <label class="field"><span>Token</span><input id="fToken" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(A.token)}"></label>
     <button class="btn" id="fSave">Połącz</button>`);
+  bindLook();
   $("fSave").onclick = async () => {
     A.url = $("fUrl").value.trim().replace(/\/+$/, ""); A.token = $("fToken").value.trim();
     localStorage.setItem("agentUrl", A.url); localStorage.setItem("agentToken", A.token);
@@ -641,24 +736,22 @@ async function startOrder() {
         const c = await tool("frisco_order_confirm", { code: d.code, answer: "tak" });
         if (!c.data?.placed) throw new Error(lineList(c.text)[0] || "Zamówienie nie zostało złożone");
         const nr = String(c.data.friscoOrderId || "").split("/").pop();
-        fillSheet(head("Zamówienie złożone") + `<div class="empty"><div class="big g">${ico("check")}</div><b>Nr ${esc(nr || "–")}</b>Kwota ${esc(fmt(c.data.toPay ?? d.toPay ?? 0))}</div>
-          <button class="btn" id="oPay">Zapłać teraz</button>
-          ${c.data.paymentRedirect ? `<a class="btn ghost linkbtn" href="${esc(c.data.paymentRedirect)}" target="_blank" rel="noopener">Zapłać u PayU</a>` : ""}
-          <button class="btn ghost" id="oLater">Później</button>`);
-        $("oPay").onclick = () => startPay(nr);
-        $("oLater").onclick = closeSheet;
+        // Złożone → od razu potwierdzenie płatności (kwota + karta → „Tak, płacę”).
+        haptic(); toast(`Zamówienie ${nr || ""} złożone`);
         setCount(0); loadHome().catch(() => {});
+        startPay(nr, c.data.paymentRedirect);
       } catch (e) { toast(e.message, true); $("oYes").disabled = false; $("oNo").disabled = false; $("oYes").textContent = "Spróbuj ponownie"; }
     };
   } catch (e) { closeSheet(); toast(e.message, true); }
 }
-async function startPay(order) {
+async function startPay(order, redirect) {
   sheet(head("Płatność") + skel(3));
   try {
     const r = await tool("frisco_pay", { user_requested: true, ...(order ? { order } : {}) });
     const d = r.data || {};
     if (!d.code) {
-      fillSheet(head("Płatność") + `<div class="sumtxt">${lineList(r.text).map((l) => `<p>${esc(l)}</p>`).join("")}</div><button class="btn ghost" id="pClose">Zamknij</button>`);
+      fillSheet(head("Płatność") + `<div class="sumtxt">${lineList(r.text).map((l) => `<p>${esc(l)}</p>`).join("")}</div>
+        ${redirect ? `<a class="btn linkbtn" href="${esc(redirect)}" target="_blank" rel="noopener">Zapłać u PayU</a>` : ""}<button class="btn ghost" id="pClose">Zamknij</button>`);
       $("pClose").onclick = closeSheet; return;
     }
     const card = d.card ? `${d.card.brand} •••• ${d.card.last4}` : "zapisana karta";
@@ -760,8 +853,12 @@ $("btnCartRefresh").onclick = () => { haptic(); loadCart(); };
 async function loadCart() {
   $("cartBox").innerHTML = skel(4);
   try {
-    const r = await tool("frisco_account_cart");
+    const [r, st] = await Promise.all([tool("frisco_account_cart"), tool("frisco_status", { orders: 1 }).catch(() => null)]);
     const lines = r.data?.lines || [];
+    const s = st ? parseStatus(st.text) : {};
+    if (st) curSlot = s.slot && s.slot !== "brak" ? s.slot : "";
+    // „Zamawiam” aktywny, gdy koszyk osiąga minimum i termin jest zarezerwowany.
+    const why = !st ? "Nie udało się sprawdzić minimum i terminu" : s.missing > 0 ? `Brakuje ${fmt(s.missing)} do minimum ${fmt(s.min)}` : !curSlot ? "Wybierz termin dostawy, aby zamówić" : "";
     setCount(lines.length);
     if (!lines.length) {
       $("cartBox").innerHTML = `<div class="empty"><div class="big g">${ico("cart")}</div><b>Koszyk jest pusty</b>Dodaj produkty z wyszukiwarki albo całą listę.
@@ -775,8 +872,10 @@ async function loadCart() {
       <div class="step" data-id="${esc(l.productId)}" data-q="${esc(l.quantity)}" data-n="${esc(l.name || "")}">
         <button data-d="-1" aria-label="Mniej">${ico(l.quantity > 1 ? "minus" : "trash")}</button><span>${esc(l.quantity)}</span><button data-d="1" aria-label="Więcej">${ico("plus")}</button></div></div>`).join("")}</div>
       <div class="total"><span>Razem produkty</span><b id="cartTotal">${fmt(total)}</b></div>
-      <button class="tslot" id="cSlot">${ico("truck")}<span>${esc(curSlot && curSlot !== "brak" ? curSlot : "Wybierz termin dostawy")}</span>${ico("chev")}</button>
-      ${A.role === "owner" ? `<button class="btn" id="cOrder">Zamów i zapłać</button>` : `<p class="note" style="margin-top:14px">Zamówienie składa właściciel konta.</p>`}`;
+      ${s.toPay ? `<div class="total" style="padding-top:6px"><span>Do zapłaty z dostawą</span><b>${esc(s.toPay)}</b></div>` : ""}
+      <button class="tslot" id="cSlot">${ico("truck")}<span>${esc(curSlot || "Wybierz termin dostawy")}</span>${ico("chev")}</button>
+      ${A.role === "owner" ? `<button class="btn" id="cOrder" ${why ? "disabled" : ""}>Zamawiam${s.toPay ? " · " + esc(s.toPay) : ""}</button>${why ? `<p class="ordhint">${esc(why)}</p>` : ""}`
+        : `<p class="note" style="margin-top:14px">Zamówienie składa właściciel konta.</p>`}`;
     $("cSlot").onclick = () => openSlots(loadCart);
     if ($("cOrder")) $("cOrder").onclick = () => { haptic(); startOrder(); };
     $("cartBox").querySelectorAll(".step button").forEach((b) => (b.onclick = () => stepQty(b)));
@@ -1035,8 +1134,31 @@ function renderChat() {
 function markPending(key, text) {
   const [i, j] = key.split(":").map(Number);
   chatLog[i].done = { ...(chatLog[i].done || {}), [j]: text };
-  saveChat(); renderChat();
+  saveChat(); renderChat(); renderHomeAi();
 }
+
+// --- asystent na Start: ta sama rozmowa, odpowiedź w karcie pod paskiem ---
+let homeAsk = null; // indeks pytania zadanego z Start
+const HOME_SUGG = ["Co mam w koszyku?", "Dodaj mleko", "Jakie są terminy dostawy?", "Znajdź przepis na obiad", "Ile brakuje do minimum?"];
+$("hSugg").innerHTML = HOME_SUGG.map((s) => `<button type="button" data-say="${esc(s)}">${esc(s)}</button>`).join("");
+$("hSugg").querySelectorAll("[data-say]").forEach((b) => (b.onclick = () => { haptic(); sendChat(b.dataset.say, "home"); }));
+function renderHomeAi() {
+  const box = $("hAi"), q = homeAsk == null ? null : chatLog[homeAsk], a = q && chatLog[homeAsk + 1];
+  if (!q) { box.innerHTML = ""; return; }
+  const i = homeAsk + 1;
+  box.innerHTML = `<div class="aicard"><div class="aiq">${esc(q.content)}</div>${!a
+    ? `<div class="typing"><i></i><i></i><i></i><span id="hTypingT">myślę…</span></div>`
+    : `<div class="aians ${a.err ? "err" : ""}">${esc(a.content)}</div>
+      <div class="acts">${(a.pending || []).map((p, j) => a.done?.[j]
+        ? `<span class="pl">${esc(p.label.charAt(0).toUpperCase() + p.label.slice(1))} – ${esc(a.done[j])}</span>`
+        : `<span class="pl">${esc(p.label.charAt(0).toUpperCase() + p.label.slice(1))}</span><button class="btn sm" data-run="${i}:${j}">Wykonaj</button><button class="btn sm ghost" data-skip="${i}:${j}">Pomiń</button>`).join("")}
+        <button class="more" id="hMore">Więcej ›</button></div>`}</div>`;
+  box.querySelectorAll("[data-run]").forEach((b) => (b.onclick = () => runPending(b.dataset.run, b)));
+  box.querySelectorAll("[data-skip]").forEach((b) => (b.onclick = () => markPending(b.dataset.skip, "Pominięto")));
+  if ($("hMore")) $("hMore").onclick = () => go("chat");
+}
+$("hAsk").onsubmit = (e) => { e.preventDefault(); sendChat($("hAskIn").value, "home"); $("hAskIn").blur(); };
+$("hMic").onclick = () => dictate($("hAskIn"), $("hMic"), (t) => sendChat(t, "home"));
 async function runPending(key, btn) {
   const [i, j] = key.split(":").map(Number);
   const p = chatLog[i].pending[j];
@@ -1048,15 +1170,20 @@ async function runPending(key, btn) {
 }
 
 let typingTimer;
-async function sendChat(text) {
+async function sendChat(text, from) {
   text = String(text || "").trim();
-  if (!text || chatBusy) return;
+  if (!text) return;
+  if (chatBusy) { toast("Asystent jeszcze odpowiada…"); return; }
   unlockSpeech();
+  if (from === "home") { homeAsk = chatLog.length; $("hAskIn").value = ""; }
   chatLog.push({ role: "user", content: text }); chatBusy = true;
-  $("chatIn").value = ""; fitInput(); $("btnSend").disabled = true;
-  renderChat();
+  $("chatIn").value = ""; fitInput(); $("btnSend").disabled = true; $("hSend").disabled = true;
+  renderChat(); renderHomeAi();
   const t0 = Date.now();
-  typingTimer = setInterval(() => { const el = $("typingT"); if (el) el.textContent = `myślę… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
+  typingTimer = setInterval(() => {
+    const txt = `myślę… ${Math.round((Date.now() - t0) / 1000)} s`;
+    for (const id of ["typingT", "hTypingT"]) { const el = $(id); if (el) el.textContent = txt; }
+  }, 1000);
   try {
     const history = chatLog.filter((m) => !m.err).map((m) => ({ role: m.role, content: m.content })).slice(-10);
     const r = await api("/api/chat", { messages: history });
@@ -1065,8 +1192,8 @@ async function sendChat(text) {
   } catch (e) {
     chatLog.push({ role: "assistant", content: e.message, err: true });
   } finally {
-    clearInterval(typingTimer); chatBusy = false; $("btnSend").disabled = false;
-    saveChat(); renderChat();
+    clearInterval(typingTimer); chatBusy = false; $("btnSend").disabled = false; $("hSend").disabled = false;
+    saveChat(); renderChat(); renderHomeAi();
   }
 }
 
@@ -1104,10 +1231,11 @@ setSpeak(speakOn);
 // --- dyktowanie (rozpoznawanie mowy po polsku) ---
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
-$("btnMic").onclick = () => {
+/** Dyktowanie do pola `input` (przycisk `btn` pulsuje), po zakończeniu `onSend(tekst)`. */
+function dictate(input, btn, onSend) {
   haptic();
   if (rec) { rec.stop(); return; }
-  if (!SR) { $("chatIn").focus(); toast("Użyj mikrofonu na klawiaturze, aby dyktować", false); return; }
+  if (!SR) { input.focus(); toast("Użyj mikrofonu na klawiaturze, aby dyktować", false); return; }
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   unlockSpeech();
   rec = new SR(); rec.lang = "pl-PL"; rec.interimResults = true; rec.continuous = false;
@@ -1115,23 +1243,24 @@ $("btnMic").onclick = () => {
   rec.onresult = (ev) => {
     let interim = ""; finalText = "";
     for (const r of ev.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript));
-    $("chatIn").value = (finalText + interim).trim(); fitInput();
+    input.value = (finalText + interim).trim(); if (input === $("chatIn")) fitInput();
   };
   rec.onerror = (ev) => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") toast("Zezwól na mikrofon w ustawieniach przeglądarki", true); };
   rec.onend = () => {
-    $("btnMic").classList.remove("rec"); rec = null;
-    const t = ($("chatIn").value || finalText).trim();
-    if (t) sendChat(t);
+    btn.classList.remove("rec"); rec = null;
+    const t = (input.value || finalText).trim();
+    if (t) onSend(t);
   };
-  $("btnMic").classList.add("rec");
-  try { rec.start(); } catch { $("btnMic").classList.remove("rec"); rec = null; }
-};
+  btn.classList.add("rec");
+  try { rec.start(); } catch { btn.classList.remove("rec"); rec = null; }
+}
+$("btnMic").onclick = () => dictate($("chatIn"), $("btnMic"), (t) => sendChat(t));
 
 function fitInput() { const t = $("chatIn"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; }
 $("chatIn").oninput = fitInput;
 $("chatIn").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat($("chatIn").value); } };
 $("composer").onsubmit = (e) => { e.preventDefault(); sendChat($("chatIn").value); };
-$("btnNewChat").onclick = () => { if (chatBusy) return; chatLog = []; saveChat(); if ("speechSynthesis" in window) speechSynthesis.cancel(); renderChat(); };
+$("btnNewChat").onclick = () => { if (chatBusy) return; chatLog = []; homeAsk = null; renderHomeAi(); saveChat(); if ("speechSynthesis" in window) speechSynthesis.cancel(); renderChat(); };
 
 loaders.chat = async () => {
   renderChat();
