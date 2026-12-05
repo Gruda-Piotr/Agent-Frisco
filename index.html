@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.tmecosys.com https://res.cloudinary.com https://cdn.aniagotuje.com; connect-src 'self' https://*.ts.net http://127.0.0.1:5181 http://localhost:5181">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.tmecosys.com https://res.cloudinary.com https://cdn.aniagotuje.com; connect-src 'self' https://*.ts.net http://127.0.0.1:5181 http://localhost:5181; media-src 'self' blob: data:">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -635,6 +635,7 @@ async function hello() {
   const h = new Date().getHours();
   $("hello").textContent = (h < 5 || h >= 18 ? "Dobry wieczór" : "Dzień dobry") + (me.role === "owner" ? "" : ", " + me.name);
   api("/api/stt/status").then((d) => (sttServer = !!d.ok)).catch(() => (sttServer = false)); // dyktowanie przez komputer
+  api("/api/tts/status").then((d) => (ttsServer = d.ok ? d.voices : [])).catch(() => (ttsServer = [])); // głos z komputera
 }
 
 // ---------- START ----------
@@ -1323,24 +1324,34 @@ function pickVoice() {
 }
 const ttsRate = () => +(localStorage.getItem("ttsRate") || 1);
 const VOICE_SAMPLE = "Dzień dobry! Mleko jest już w koszyku. Do zapłaty sto dwadzieścia siedem złotych.";
+// Głosy z komputera (Piper przez bramkę): null – jeszcze nie wiadomo, [] – brak. Na iPhonie w aplikacji z ekranu
+// początkowego lista głosów telefonu jest pusta, więc to jedyny sposób na lepszy głos.
+let ttsServer = null;
+/** Wybrany głos komputera (domyślnie pierwszy), albo null – czyta głos telefonu. */
+function serverVoice() {
+  const sel = localStorage.getItem("ttsVoice") || "";
+  if (!ttsServer || !ttsServer.length || (sel && !sel.startsWith("srv:"))) return null;
+  return ttsServer.find((v) => "srv:" + v.id === sel) || ttsServer[0];
+}
 function voiceHtml() {
   pickVoice();
-  const vs = plVoices(), cur = plVoice && plVoice.voiceURI, rate = String(ttsRate());
-  const good = vs.some((v) => voiceScore(v) >= 2);
+  const vs = plVoices(), srv = ttsServer || [], sv = serverVoice(), cur = !sv && plVoice && plVoice.voiceURI, rate = String(ttsRate());
+  const good = srv.length || vs.some((v) => voiceScore(v) >= 2);
+  const row = (id, name, kind, on) => `<button data-v="${esc(id)}" class="${on ? "on" : ""}"><b>${esc(name)}</b><span>${kind}</span><svg class="ico"><use href="#i-speaker"/></svg></button>`;
   return `<div class="setlbl">Głos asystenta</div>
-    ${vs.length ? `<div class="vlist" id="fVoice">${vs.map((v) => `<button data-v="${esc(v.voiceURI)}" class="${v.voiceURI === cur ? "on" : ""}"><b>${esc(v.name.replace(/\s*\(.*\)\s*$/, ""))}</b><span>${VOICE_Q[voiceScore(v)]}</span><svg class="ico"><use href="#i-speaker"/></svg></button>`).join("")}</div>`
-      : '<p class="note">Ta przeglądarka nie ma polskiego głosu.</p>'}
+    ${srv.length || vs.length ? `<div class="vlist" id="fVoice">${srv.map((v) => row("srv:" + v.id, v.name, "Komputer", sv && sv.id === v.id)).join("")}${vs.map((v) => row(v.voiceURI, v.name.replace(/\s*\(.*\)\s*$/, ""), "Telefon · " + VOICE_Q[voiceScore(v)], v.voiceURI === cur)).join("")}</div>`
+      : '<p class="note">Brak głosów do wyboru – połącz się z agentem.</p>'}
     <div class="seg" id="fRate">${[["0.9", "Wolniej"], ["1", "Normalnie"], ["1.12", "Szybciej"]].map(([k, l]) => `<button data-r="${k}" class="${k === rate ? "on" : ""}">${l}</button>`).join("")}</div>
-    <p class="note">${good ? "Dotknij głosu, by posłuchać." : "Bardziej naturalny głos (bezpłatnie):"} Ustawienia iPhone'a → Dostępność → Treść mówiona → Głosy → Polski → pobierz głos oznaczony „Premium” albo „Rozszerzony”, potem otwórz tu ustawienia ponownie.</p>`;
+    <p class="note">${srv.length ? "Głosy „Komputer” tworzy Twój komputer (działają w aplikacji z ekranu początkowego). " : ""}${good ? "Dotknij głosu, by posłuchać." : "Bardziej naturalny głos telefonu: Ustawienia iPhone'a → Dostępność → Treść mówiona → Głosy → Polski."}</p>`;
 }
 function bindVoice() {
   $("fVoice")?.querySelectorAll("button").forEach((b) => (b.onclick = () => {
-    haptic(); localStorage.setItem("ttsVoice", b.dataset.v); pickVoice();
+    haptic(); unlockAudio(); localStorage.setItem("ttsVoice", b.dataset.v); pickVoice();
     $("fVoice").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
     speak(VOICE_SAMPLE, true);
   }));
   $("fRate").querySelectorAll("button").forEach((b) => (b.onclick = () => {
-    haptic(); localStorage.setItem("ttsRate", b.dataset.r);
+    haptic(); unlockAudio(); localStorage.setItem("ttsRate", b.dataset.r);
     $("fRate").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
     speak(VOICE_SAMPLE, true);
   }));
@@ -1356,9 +1367,53 @@ function unlockSpeech() { // iOS: pierwsza wypowiedź musi zacząć się w geśc
   speechUnlocked = true;
   const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u);
 }
-function speak(text, force) {
+// Odtwarzanie nagrań z komputera: jeden element audio, odblokowany pierwszym dotknięciem (iOS nie pozwala odtwarzać
+// dźwięku bez gestu, a odpowiedź przychodzi po kilku sekundach).
+const ttsAudio = new Audio();
+ttsAudio.setAttribute("playsinline", "");
+let ttsUrl = null, speakSeq = 0, audioUnlocked = false;
+function silentWav() {
+  const v = new DataView(new ArrayBuffer(44 + 1600));
+  const w = (p, s) => { for (let i = 0; i < s.length; i++) v.setUint8(p + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + 1600, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, "data"); v.setUint32(40, 1600, true);
+  return URL.createObjectURL(new Blob([v.buffer], { type: "audio/wav" }));
+}
+function unlockAudio() {
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  ttsAudio.src = silentWav();
+  ttsAudio.play().catch(() => (audioUnlocked = false));
+}
+addEventListener("click", unlockAudio, { capture: true });
+addEventListener("touchend", unlockAudio, { capture: true });
+function stopSpeaking() {
+  speakSeq++;
+  ttsAudio.pause();
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+}
+async function speak(text, force) {
+  stopSpeaking();
+  const sv = serverVoice();
+  if (sv && A.url && A.token) {
+    const my = speakSeq;
+    try {
+      const res = await fetch(A.url + "/api/tts", { method: "POST", headers: { authorization: "Bearer " + A.token, "content-type": "application/json" },
+        body: JSON.stringify({ text: String(text || ""), voice: sv.id, rate: ttsRate() }) });
+      if (!res.ok) throw new Error("tts " + res.status);
+      const blob = await res.blob();
+      if (my !== speakSeq) return; // w międzyczasie nowe czytanie albo zatrzymanie
+      if (ttsUrl) URL.revokeObjectURL(ttsUrl);
+      ttsUrl = URL.createObjectURL(blob);
+      ttsAudio.src = ttsUrl;
+      await ttsAudio.play();
+      return;
+    } catch {
+      if (my !== speakSeq) return; // nie udało się – czyta głos telefonu
+    }
+  }
   if (!("speechSynthesis" in window)) { if (force) toast("Ta przeglądarka nie czyta na głos", true); return; }
-  speechSynthesis.cancel();
   const clean = String(text || "").replace(/\[\d+\]/g, "").replace(/[*_#`]/g, "").replace(/(^|[^\p{L}])zł(?!\p{L})/gu, "$1złotych").trim(); // \b nie zna „ł” – „złotych” nie może stać się „złotychotych”
   if (!clean) return;
   pickVoice(); // iOS: lista głosów dostępna dopiero po chwili – wybór przy każdym czytaniu
@@ -1370,7 +1425,7 @@ function setSpeak(on) {
   speakOn = on; localStorage.setItem("chatSpeak", on ? "1" : "0");
   const b = $("btnSpeak"); b.setAttribute("aria-pressed", String(on));
   b.querySelector("use").setAttribute("href", on ? "#i-speaker" : "#i-speaker-off");
-  if (!on && "speechSynthesis" in window) speechSynthesis.cancel();
+  if (!on) stopSpeaking();
 }
 $("btnSpeak").onclick = () => { haptic(); setSpeak(!speakOn); if (speakOn) { speechUnlocked = false; unlockSpeech(); toast("Odpowiedzi czytane na głos"); } };
 setSpeak(speakOn);
@@ -1402,7 +1457,7 @@ function dictate(input, btn, onSend) {
   if (rec) { rec.stop(); return; }
   if (recState) { stopRecording(recState); return; }
   if (btn.classList.contains("busy")) return;
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  stopSpeaking();
   unlockSpeech();
   const preferServer = IOS && sttServer !== false;
   if (SR && !srBroken && !preferServer) return browserDictate(input, btn, onSend);
@@ -1526,7 +1581,7 @@ function fitInput() { const t = $("chatIn"); t.style.height = "auto"; t.style.he
 $("chatIn").oninput = fitInput;
 $("chatIn").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat($("chatIn").value); } };
 $("composer").onsubmit = (e) => { e.preventDefault(); sendChat($("chatIn").value); };
-$("btnNewChat").onclick = () => { if (chatBusy) return; chatLog = []; homeAsk = null; renderHomeAi(); saveChat(); if ("speechSynthesis" in window) speechSynthesis.cancel(); renderChat(); };
+$("btnNewChat").onclick = () => { if (chatBusy) return; chatLog = []; homeAsk = null; renderHomeAi(); saveChat(); stopSpeaking(); renderChat(); };
 
 loaders.chat = async () => {
   renderChat();
