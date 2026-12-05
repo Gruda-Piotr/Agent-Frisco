@@ -75,6 +75,10 @@
     background: radial-gradient(120% 140% at 100% 0%, var(--hero1) 0%, transparent 55%), linear-gradient(150deg, var(--hero2) 0%, var(--hero3) 100%); box-shadow: 0 10px 30px var(--hero-sh); }
   .hero::after { content: ""; position: absolute; right: -40px; bottom: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.07); }
   .hero .lbl { font-size: 15px; opacity: .85; }
+  .hero .recs { font-size: 14px; opacity: .9; margin-top: 2px; display: flex; gap: 6px; align-items: center; overflow: hidden; }
+  .hero .recs[hidden] { display: none; }
+  .hero .recs .ico { width: 15px; height: 15px; flex: none; }
+  .hero .recs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hero .amount { font-size: 44px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
   .hero .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; position: relative; z-index: 1; }
   .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.16); }
@@ -433,6 +437,7 @@
     <div class="lbl">Do zapłaty</div>
     <div class="amount" id="hAmount">–</div>
     <div class="lbl" id="hItems">Koszyk</div>
+    <div class="recs" id="hRecs" hidden><svg class="ico"><use href="#i-chef"/></svg><span id="hRecsT"></span></div>
     <div class="meter"><div class="bar"><div class="fill" id="hFill"></div></div><div class="cap" id="hCap">&nbsp;</div></div>
     <div class="meta">
       <button class="chip" id="hSlotChip"><svg class="ico"><use href="#i-truck"/></svg><span id="hSlot">termin –</span></button>
@@ -723,8 +728,19 @@ function parseStatus(text) {
 const STATUS_PL = { Invoiced: "zrealizowane", Delivered: "dostarczone", New: "nowe", Placed: "złożone", Cancelled: "anulowane", InProgress: "w realizacji", Paid: "opłacone" };
 
 loaders.home = loadHome;
+// Przepisy w koszyku i zamówione (frisco_cart_recipes) – czyszczenie koszyka je kasuje, zamówienie przenosi do zamówionych.
+let CR = { inCart: [], ordered: [] };
+function loadCartRecipes() {
+  return tool("frisco_cart_recipes", { ordered: 50 }).then((r) => {
+    CR = r.data || CR;
+    const names = CR.inCart.map((x) => x.name);
+    $("hRecs").hidden = !names.length;
+    $("hRecsT").textContent = names.length ? `Przepisy: ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` +${names.length - 3}` : ""}` : "";
+  }).catch(() => {}); // starsza bramka bez narzędzia – bez paska
+}
 async function loadHome() {
   $("hero").style.opacity = .7;
+  loadCartRecipes();
   try {
     const r = await tool("frisco_status", { orders: 1 });
     const s = parseStatus(r.text);
@@ -1013,6 +1029,7 @@ function showOrder(o) {
   sheet(head("Zamówienie " + o.nr) +
     `<div class="bigsum"><span>${isCancelled(o) ? "Anulowane" : isUnpaid(o) ? "Do zapłaty" : "Zapłacono"}</span><b>${esc(fmt(isUnpaid(o) ? o.unpaid : o.total ?? psum))}</b></div>
     <div class="group">${kv("Status", st)}${o.placedAt ? kv("Złożone", dayLabel(o.placedAt, { year: "numeric" }) + ", " + hm(o.placedAt)) : ""}${kv("Dostawa", win)}${o.deliveryCost != null ? kv("Koszt dostawy", o.deliveryCost > 0 ? fmt(o.deliveryCost) : "bezpłatna") : ""}${o.paymentMethod ? kv("Płatność", o.paymentMethod) : ""}</div>
+    ${(() => { const rs = CR.ordered.filter((x) => x.orderNr === String(o.nr)); return rs.length ? `<h4>Przepisy (${rs.length})</h4><div class="group">${rs.map((x) => `<div class="row"><div class="av a">${ico("chef")}</div><div class="body"><div class="t">${esc(x.name)}</div><div class="s">${x.source === "cookidoo" ? "Cookidoo" : x.source === "plan" ? "Plan tygodnia" : "Moje przepisy"}</div></div></div>`).join("")}</div>` : ""; })()}
     <h4>Produkty (${real.length})</h4>
     <div class="group">${prods.map((p) => `<div class="row">${thumb(p.imageUrl, p.name || "?")}
       <div class="body"><div class="t">${esc(p.name || "Produkt " + p.productId)}</div><div class="s">${esc(p.quantity)} × ${p.price != null ? fmt(p.price) : "–"}${p.total != null ? " = " + fmt(p.total) : ""}</div></div>
