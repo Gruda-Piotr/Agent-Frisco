@@ -1531,7 +1531,21 @@ async function sendChat(text, from) {
   if (!text) return;
   if (chatBusy) { toast("Asystent jeszcze odpowiada…"); return; }
   unlockSpeech();
-  if (from === "home") { homeAsk = chatLog.length; $("hAskIn").value = ""; }
+  if (from === "home") {
+    // Start: proste pytanie (koszyk, kwota, termin, ostatnie zamówienie) – od razu komunikat serwera; reszta – myśli Asystent w swojej zakładce.
+    $("hAskIn").value = ""; $("hSend").disabled = true;
+    let q = null;
+    try { q = await api("/api/chat", { messages: [{ role: "user", content: text }], mode: "quick" }); } catch {}
+    $("hSend").disabled = false;
+    if (q && q.reply) {
+      homeAsk = chatLog.length;
+      chatLog.push({ role: "user", content: text }, { role: "assistant", content: q.reply, pending: [], ms: q.ms });
+      saveChat(); renderChat(); renderHomeAi();
+      if (speakOn) speak(q.reply);
+      return;
+    }
+    go("chat"); from = undefined;
+  }
   chatLog.push({ role: "user", content: text }); chatBusy = true;
   $("chatIn").value = ""; fitInput(); $("btnSend").disabled = true; $("hSend").disabled = true;
   renderChat(); renderHomeAi();
@@ -1685,11 +1699,10 @@ function voiceBar(mode, opts = {}) {
   bar.innerHTML = `<span class="vdot"></span><span class="vt" id="vbarT">${label}</span>` + (
     mode === "rec" ? b("vbCancel", "x", "Anuluj", true) + b("vbDone", "check", "Gotowe")
     : mode === "stt" ? b("vbCancel", "x", "Anuluj", true)
-    : b("vbStop", "stop", "Przerwij") + (opts.auto ? b("vbMute", "speaker-off", "Wycisz", true) : ""));
+    : b("vbStop", "stop", "Przerwij"));
   if ($("vbCancel")) $("vbCancel").onclick = cancelDictation;
   if ($("vbDone")) $("vbDone").onclick = () => { haptic(); if (rec) rec.stop(); if (recState) stopRecording(recState); };
   if ($("vbStop")) $("vbStop").onclick = () => { haptic(); stopSpeaking(); };
-  if ($("vbMute")) $("vbMute").onclick = () => { haptic(); setSpeak(false); toast("Wyciszone – czytanie włączysz głośnikiem w Asystencie"); };
   if (mode === "rec") {
     const t0 = Date.now();
     VB.timer = setInterval(() => { const el = $("vbarT"); if (el) el.textContent = `Słucham… ${Math.round((Date.now() - t0) / 1000)} s`; }, 500);
@@ -1705,7 +1718,7 @@ async function speak(text, force) {
   stopSpeaking();
   const my = speakSeq;
   const done = () => { if (my === speakSeq && VB.mode === "speak") voiceBar(null); };
-  voiceBar("speak", { auto: !force && speakOn }); // „Wycisz” tylko przy czytaniu samoczynnym
+  voiceBar("speak");
   const sv = serverVoice();
   if (sv && A.url && A.token) {
     try {
