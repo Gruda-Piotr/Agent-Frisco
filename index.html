@@ -1409,7 +1409,8 @@ function renderChat() {
   box.querySelectorAll("[data-speak]").forEach((b) => (b.onclick = () => speak(chatLog[+b.dataset.speak].content, true)));
   box.querySelectorAll("[data-run]").forEach((b) => (b.onclick = () => runPending(b.dataset.run, b)));
   box.querySelectorAll("[data-skip]").forEach((b) => (b.onclick = () => markPending(b.dataset.skip, "Pominięto")));
-  requestAnimationFrame(() => scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }));
+  // przewijanie na dół tylko w zakładce Asystent – na Start ekran zostaje na miejscu
+  if ($("s-chat").classList.contains("on")) requestAnimationFrame(() => scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }));
 }
 
 function markPending(key, text) {
