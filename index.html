@@ -1324,6 +1324,7 @@ function pickVoice() {
 const ttsRate = () => +(localStorage.getItem("ttsRate") || 1);
 const VOICE_SAMPLE = "Dzień dobry! Mleko jest już w koszyku. Do zapłaty sto dwadzieścia siedem złotych.";
 function voiceHtml() {
+  pickVoice();
   const vs = plVoices(), cur = plVoice && plVoice.voiceURI, rate = String(ttsRate());
   const good = vs.some((v) => voiceScore(v) >= 2);
   return `<div class="setlbl">Głos asystenta</div>
@@ -1344,7 +1345,11 @@ function bindVoice() {
     speak(VOICE_SAMPLE, true);
   }));
 }
-if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+if ("speechSynthesis" in window) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+  addEventListener("visibilitychange", () => { if (!document.hidden) pickVoice(); }); // po pobraniu głosu w ustawieniach iOS
+}
 let speechUnlocked = false;
 function unlockSpeech() { // iOS: pierwsza wypowiedź musi zacząć się w geście użytkownika
   if (speechUnlocked || !speakOn || !("speechSynthesis" in window)) return;
@@ -1356,6 +1361,7 @@ function speak(text, force) {
   speechSynthesis.cancel();
   const clean = String(text || "").replace(/\[\d+\]/g, "").replace(/[*_#`]/g, "").replace(/(^|[^\p{L}])zł(?!\p{L})/gu, "$1złotych").trim(); // \b nie zna „ł” – „złotych” nie może stać się „złotychotych”
   if (!clean) return;
+  pickVoice(); // iOS: lista głosów dostępna dopiero po chwili – wybór przy każdym czytaniu
   const u = new SpeechSynthesisUtterance(clean);
   u.lang = "pl-PL"; if (plVoice) u.voice = plVoice; u.rate = ttsRate();
   speechSynthesis.speak(u);
