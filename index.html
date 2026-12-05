@@ -280,6 +280,10 @@
   .swatches i { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(150deg, var(--sw1), var(--sw2)); box-shadow: 0 0 0 3px var(--bg), 0 0 0 3px transparent; transition: box-shadow .15s; }
   .swatches button.on i { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5.5px var(--sw2); }
   .swatches button.on { color: var(--ink); font-weight: 600; }
+  .cursl { display: flex; align-items: center; gap: 12px; background: var(--card); box-shadow: var(--shadow); border-radius: var(--r); padding: 12px; margin-bottom: 14px; }
+  .cursl .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+  .cursl .body { flex: 1; min-width: 0; } .cursl span { display: block; font-size: 13px; color: var(--ink2); } .cursl b { font-size: 16px; }
+  .btn.sm.danger { background: var(--red-soft); color: var(--red); }
   .ordhint { font-size: 14px; color: var(--ink2); text-align: center; margin-top: 8px; }
 
   /* Asystent (czat) */
@@ -547,10 +551,10 @@ $("scrim").onclick = () => closeSheet();
 const head = (title) => `<h2>${esc(title)}<button class="x" data-close aria-label="Zamknij">${ico("x")}</button></h2>`;
 const skel = (n) => `<div class="group">${Array.from({ length: n }, () => `<div class="row"><div class="av sk"></div><div class="body"><div class="sk" style="height:14px;width:70%"></div><div class="sk" style="height:11px;width:40%;margin-top:8px"></div></div></div>`).join("")}</div>`;
 
-function ask(title, text, okLabel, danger) {
+function ask(title, text, okLabel, danger, noLabel = "Anuluj") {
   return new Promise((resolve) => {
     sheet(`<h2>${esc(title)}</h2><p class="confirm-text">${esc(text)}</p>
-      <button class="btn ${danger ? "danger" : ""}" id="askOk">${esc(okLabel)}</button><button class="btn ghost" id="askNo">Anuluj</button>`);
+      <button class="btn ${danger ? "danger" : ""}" id="askOk">${esc(okLabel)}</button><button class="btn ghost" id="askNo">${esc(noLabel)}</button>`);
     let answer = false;
     onSheetClose = () => resolve(answer);
     $("askOk").onclick = () => { answer = true; closeSheet(); };
@@ -667,7 +671,8 @@ let curSlot = ""; // „2026-12-06 10:00–11:00” z frisco_status – do zazna
 async function openSlots(then) {
   sheet(head("Wybierz termin") + skel(3));
   try {
-    const r = await tool("frisco_delivery_slots", { days: 4 });
+    const [r, st] = await Promise.all([tool("frisco_delivery_slots", { days: 4 }), tool("frisco_status", { orders: 1 }).catch(() => null)]);
+    if (st) { const ss = parseStatus(st.text).slot; curSlot = ss && ss !== "brak" ? ss : ""; }
     const lines = r.text.split(String.fromCharCode(10));
     const addr = (lines[0].match(/adres\s*\d+:\s*(.+?):?$/) || [])[1];
     let slots = r.data?.slots;
@@ -681,11 +686,23 @@ async function openSlots(then) {
     const days = [...new Set(slots.map((s) => s.date))];
     const dm = (d) => d.slice(8, 10) + "." + d.slice(5, 7);
     const isCur = (s) => curSlot.includes(dm(s.date)) && curSlot.includes(s.from);
-    fillSheet(head("Wybierz termin") + (addr ? `<p class="note">${esc(addr)}</p>` : "") +
+    const curBox = curSlot ? `<div class="cursl"><div class="ic b">${ico("truck")}</div><div class="body"><span>Zarezerwowany termin</span><b>${esc(curSlot)}</b></div>
+      <button class="btn sm danger" id="slCancel">Anuluj termin</button></div>` : "";
+    fillSheet(head("Wybierz termin") + curBox + (addr ? `<p class="note">${esc(addr)}</p>` : "") +
       (days.length ? days.map((d) => `<div class="day"><b>${esc(dname(d))}</b><div class="slots">${slots.map((s, i) => s.date !== d ? "" :
         `<button class="slot ${isCur(s) ? "on" : ""}" data-i="${i}">${esc(s.from)}–${esc(s.to)}</button>`).join("")}</div></div>`).join("")
         : `<div class="empty"><div class="big b">${ico("truck")}</div><b>Brak wolnych terminów</b>w najbliższych dniach</div>`) +
       `<p class="note">Dotknij godziny, aby zarezerwować okno. Koszyk się nie zmienia.</p>`);
+    if ($("slCancel")) $("slCancel").onclick = async () => {
+      const was = curSlot;
+      if (!(await ask("Anulować termin?", `Rezerwacja ${was} zostanie zwolniona. Koszyk zostaje bez zmian.`, "Anuluj termin", true, "Zostaw"))) return;
+      try {
+        await tool("frisco_cancel_reservation", { user_requested: true });
+        haptic(); curSlot = ""; toast("Termin anulowany");
+        loadHome().catch(() => {});
+        if ($("s-cart").classList.contains("on")) loadCart();
+      } catch (e) { toast(e.message, true); }
+    };
     $("sheetBody").querySelectorAll(".slot[data-i]").forEach((b) => (b.onclick = async () => {
       const s = slots[+b.dataset.i];
       haptic();
