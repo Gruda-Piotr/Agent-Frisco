@@ -1,0 +1,65 @@
+Agent-Frisco – Licencja zamknięta (tylko do testów)
+Copyright (c) 2026 Gruda-Piotr. Wszelkie prawa zastrzeżone.
+
+Oprogramowanie Agent-Frisco (kod źródłowy, aplikacja PWA, dokumentacja, grafiki i inne pliki
+tego repozytorium – dalej „Oprogramowanie”) nie jest oprogramowaniem otwartym (open source).
+Prawa autorskie należą do właściciela wskazanego powyżej („Właściciel”).
+
+1. ZAKRES ZGODY
+   Właściciel zezwala osobie, która otrzymała Oprogramowanie bezpośrednio od niego albo za jego
+   wyraźną zgodą, na nieodpłatne uruchamianie Oprogramowania wyłącznie w celu jego testowania
+   i oceny, na własny, prywatny użytek, przez czas wskazany przez Właściciela.
+
+2. ZAKAZY
+   Bez uprzedniej pisemnej zgody Właściciela nie wolno:
+   a) używać Oprogramowania w celach komercyjnych ani zarobkowych, w tym w działalności
+      gospodarczej, odpłatnych usługach lub produktach;
+   b) rozpowszechniać, udostępniać, publikować, sprzedawać, wynajmować, użyczać ani w inny
+      sposób przekazywać Oprogramowania lub jego części osobom trzecim – także w postaci
+      zmienionej, skompilowanej albo jako usługi sieciowej;
+   c) tworzyć i rozpowszechniać utworów zależnych (zmienionych wersji) Oprogramowania;
+   d) usuwać ani zmieniać informacji o prawach autorskich i tej licencji.
+
+   Publiczna dostępność plików (np. strony GitHub Pages lub repozytorium) służy wyłącznie
+   uruchamianiu aplikacji i nie oznacza zgody na ich kopiowanie ani rozpowszechnianie.
+
+3. SKŁADNIKI ZEWNĘTRZNE
+   Biblioteki, konektory, modele głosu i inne składniki osób trzecich dołączone do Oprogramowania
+   lub przez nie używane podlegają własnym licencjom (np. connectors/frisco-go – licencja MIT
+   autora tego konektora). Ta licencja ich nie obejmuje i nie zmienia.
+
+4. USŁUGI ZEWNĘTRZNE
+   Oprogramowanie łączy się z usługami osób trzecich (m.in. Frisco.pl, Cookidoo, Anthropic,
+   Microsoft). Korzystając z nich, testujący sam odpowiada za przestrzeganie ich regulaminów.
+   Oprogramowanie nie jest produktem tych firm ani nie jest przez nie wspierane.
+
+5. BRAK GWARANCJI
+   Oprogramowanie jest udostępniane „tak jak jest” (AS IS), w wersji testowej, bez jakichkolwiek
+   gwarancji, wyraźnych ani dorozumianych. W najszerszym zakresie dopuszczalnym przez prawo
+   Właściciel nie odpowiada za szkody wynikłe z użycia Oprogramowania, w tym za zamówienia,
+   płatności, utratę danych lub błędy w koszyku.
+
+6. WYGAŚNIĘCIE
+   Zgoda wygasa automatycznie przy naruszeniu tej licencji albo po odwołaniu jej przez
+   Właściciela. Po wygaśnięciu należy przestać używać Oprogramowania i usunąć jego kopie.
+
+7. PRAWO WŁAŚCIWE
+   Licencja podlega prawu polskiemu.
+
+W sprawie zgody na inne użycie (np. komercyjne) skontaktuj się z Właścicielem przez profil
+GitHub: https://github.com/Gruda-Piotr
+
+-------------------------------------------------------------------------------------------
+
+Agent-Frisco – Proprietary License (testing only)
+Copyright (c) 2026 Gruda-Piotr. All rights reserved.
+
+This software is NOT open source. The owner grants a person who received it directly from the
+owner, or with the owner's express permission, a free, revocable, non-transferable permission to
+run it solely for private testing and evaluation. Without the owner's prior written consent you
+may not: (a) use it for any commercial purpose; (b) distribute, publish, sell, rent, sublicense or
+otherwise make it or any part of it available to third parties, including in modified or hosted
+form; (c) create or distribute derivative works; (d) remove copyright or license notices. Public
+availability of the files (e.g. GitHub Pages) does not grant any right to copy or redistribute
+them. Third-party components keep their own licenses. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT
+WARRANTY OF ANY KIND. The Polish version above prevails; governed by Polish law.

@@ -8,3 +8,10 @@ Pliki są generowane z projektu `MCP-Zamowienia` (`npm run pwa:export`) – nie 
 ## Instalacja na iPhonie
 1. Otwórz adres strony w **Safari**.
 2. **Udostępnij** → **Do ekranu początkowego** → **Dodaj**.
+
+## Licencja
+
+**Oprogramowanie zamknięte – tylko do testów.** © 2026 Gruda-Piotr, wszelkie prawa zastrzeżone.
+Wolno je uruchamiać wyłącznie prywatnie, w celu testowania, za zgodą właściciela.
+**Bez zgody właściciela nie wolno** używać go komercyjnie, rozpowszechniać, publikować, sprzedawać
+ani udostępniać innym (także w zmienionej postaci). Pełna treść: [LICENSE](LICENSE).
