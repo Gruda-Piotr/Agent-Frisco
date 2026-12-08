@@ -115,6 +115,20 @@
   .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--red-soft); color: var(--red); margin-left: 6px; vertical-align: 1px; }
   .add { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; transition: transform .15s, background .2s; }
   .add .ico { width: 20px; height: 20px; stroke-width: 2.4; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .round.spin .ico { animation: spin .8s linear infinite; }
+  /* Asystent wyłączony (AI_ON = false) */
+  [data-ai="off"] #hAsk, [data-ai="off"] #hSugg, [data-ai="off"] #hAi, [data-ai="off"] .tab[data-tab="chat"] { display: none !important; }
+  /* Karta produktu */
+  .pimg { width: 100%; height: 190px; border-radius: 16px; background: #fff center / contain no-repeat; margin-bottom: 12px; }
+  .pprice { font-size: 26px; font-weight: 800; margin: 4px 0 12px; }
+  .valid { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--brand-soft); color: var(--brand); margin-bottom: 14px; }
+  .valid b { display: block; font-size: 20px; } .valid span { font-size: 13px; opacity: .85; }
+  .pdet h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink2); margin: 16px 0 6px; }
+  .pdet p { font-size: 15px; line-height: 1.45; margin: 0; }
+  .pdet table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pdet td { padding: 6px 0; border-bottom: .5px solid var(--sep); } .pdet td + td { text-align: right; font-variant-numeric: tabular-nums; }
+  #s-recipes .seg button { font-size: 14px; }
   /* Promocje */
   .row .pl { font-size: 12px; color: var(--red); margin-top: 3px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .row .pct { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: var(--red); color: #fff; margin-top: 3px; }
@@ -209,7 +223,7 @@
   .card1 { margin-top: 4px; border-radius: 14px; background: var(--bg); padding: 12px; } .card1 > .ico { width: 26px; height: 26px; color: var(--brand); }
   .paynow { margin-top: 14px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 14px; background: #fff; color: var(--brand2); font-weight: 700; font-size: 16px; }
   .paynow .ico { width: 20px; height: 20px; }
-  .paynow[hidden], .round[hidden] { display: none; }
+  .paynow[hidden], .round[hidden], .searchbar[hidden] { display: none; }
   button.chip { color: inherit; }
   .note { font-size: 13px; color: var(--ink2); margin: 0 4px 12px; }
   .ntf { background: var(--card); border-radius: var(--r); padding: 12px 14px; box-shadow: var(--shadow); margin-bottom: 10px; display: flex; gap: 12px; }
@@ -469,6 +483,8 @@
     <button class="tile" id="tNotif"><div class="ic v"><svg class="ico"><use href="#i-bell"/></svg></div><div><b>Powiadomienia</b><span>autopilot i konto</span></div></button>
     <button class="tile" data-goto="lists"><div class="ic g"><svg class="ico"><use href="#i-list"/></svg></div><div><b>Moje listy</b><span>dodaj całą listę</span></div></button>
     <button class="tile" id="tClear"><div class="ic rr"><svg class="ico"><use href="#i-trash"/></svg></div><div><b>Wyczyść</b><span>pusty koszyk</span></div></button>
+    <button class="tile" data-goto="orders"><div class="ic a"><svg class="ico"><use href="#i-refresh"/></svg></div><div><b>Kup ponownie</b><span>z poprzednich zamówień</span></div></button>
+    <button class="tile" id="tPlan"><div class="ic b"><svg class="ico"><use href="#i-cal"/></svg></div><div><b>Plan tygodnia</b><span>posiłki na 7 dni</span></div></button>
   </div>
 
   <h3>Zamówienia</h3>
@@ -553,9 +569,11 @@
   <h1>Przepisy</h1>
   <div class="seg" role="tablist">
     <button class="on" data-src="tm">Thermomix</button>
-    <button data-src="db">Moje przepisy</button>
+    <button data-src="db">Moje</button>
+    <button data-src="plan">Plan</button>
+    <button data-src="shop">Zakupy</button>
   </div>
-  <div class="searchbar"><label class="sb"><svg class="ico"><use href="#i-search"/></svg>
+  <div class="searchbar" id="rsearch"><label class="sb"><svg class="ico"><use href="#i-search"/></svg>
     <input id="rq" type="search" enterkeyhint="search" placeholder="Szukaj w Cookidoo…" autocomplete="off" aria-label="Szukaj przepisu"></label></div>
   <div class="chips" id="rchips"></div>
   <div id="rbox"></div>
@@ -667,6 +685,11 @@ function ask(title, text, okLabel, danger, noLabel = "Anuluj") {
   });
 }
 
+// ---------- asystent (czat i głos) ----------
+// Wyłączony 08.12.2026 na prośbę użytkownika (działał jak wywoływacz funkcji, nie jak rozmowa). Włączenie: AI_ON = true.
+const AI_ON = false;
+document.documentElement.dataset.ai = AI_ON ? "on" : "off";
+
 // ---------- ustawienia / połączenie ----------
 // ---------- wygląd: kolorystyka + tryb Auto/Jasny/Ciemny ----------
 const THEMES = [
@@ -706,13 +729,13 @@ function bindLook() {
 function openSettings() {
   sheet(`${head("Ustawienia")}
     ${lookHtml()}
-    ${voiceHtml()}
+    ${AI_ON ? voiceHtml() : ""}
     <div class="setlbl">Połączenie z agentem</div>
     <p class="note">Aplikacja łączy się z agentem na Twoim komputerze przez Tailscale.</p>
     <label class="field"><span>Adres agenta</span><input id="fUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://komputer.nazwa.ts.net" value="${esc(A.url)}"></label>
     <label class="field"><span>Token</span><input id="fToken" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(A.token)}"></label>
     <button class="btn" id="fSave">Połącz</button>`);
-  bindLook(); bindVoice();
+  bindLook(); if (AI_ON) bindVoice();
   $("fSave").onclick = async () => {
     A.url = $("fUrl").value.trim().replace(/\/+$/, ""); A.token = $("fToken").value.trim();
     localStorage.setItem("agentUrl", A.url); localStorage.setItem("agentToken", A.token);
@@ -728,6 +751,7 @@ async function hello() {
   A.name = me.role === "owner" ? "Połączono" : me.name; A.role = me.role; setConn(true);
   const h = new Date().getHours();
   $("hello").textContent = (h < 5 || h >= 18 ? "Dobry wieczór" : "Dzień dobry") + (me.role === "owner" ? "" : ", " + me.name);
+  if (!AI_ON) return;
   api("/api/stt/status").then((d) => (sttServer = !!d.ok)).catch(() => (sttServer = false)); // dyktowanie przez komputer
   api("/api/tts/status").then((d) => (ttsServer = d.ok ? d.voices : [])).catch(() => (ttsServer = [])); // głos z komputera
 }
@@ -940,6 +964,7 @@ async function clearCart() {
   catch (e) { toast(e.message, true); }
 }
 $("tClear").onclick = clearCart;
+$("tPlan").onclick = () => { R.src = "plan"; document.querySelectorAll("#s-recipes .seg button").forEach((x) => x.classList.toggle("on", x.dataset.src === "plan")); $("rsearch").hidden = true; go("recipes"); };
 $("btnCartClear").onclick = clearCart;
 
 // ---------- ZAMÓWIENIA (historia, podsumowania; tylko odczyt – „Zamów ponownie” dodaje do koszyka jak lista) ----------
@@ -1050,7 +1075,7 @@ function showOrder(o) {
     <div class="group">${kv("Status", st)}${o.placedAt ? kv("Złożone", dayLabel(o.placedAt, { year: "numeric" }) + ", " + hm(o.placedAt)) : ""}${kv("Dostawa", win)}${o.deliveryCost != null ? kv("Koszt dostawy", o.deliveryCost > 0 ? fmt(o.deliveryCost) : "bezpłatna") : ""}${o.paymentMethod ? kv("Płatność", o.paymentMethod) : ""}</div>
     ${(() => { const rs = CR.ordered.filter((x) => x.orderNr === String(o.nr)); return rs.length ? `<h4>Przepisy (${rs.length})</h4><div class="group">${rs.map((x) => `<div class="row"><div class="av a">${ico("chef")}</div><div class="body"><div class="t">${esc(x.name)}</div><div class="s">${x.source === "cookidoo" ? "Cookidoo" : x.source === "plan" ? "Plan tygodnia" : "Moje przepisy"}</div></div></div>`).join("")}</div>` : ""; })()}
     <h4>Produkty (${real.length})</h4>
-    <div class="group">${prods.map((p) => `<div class="row">${thumb(p.imageUrl, p.name || "?")}
+    <div class="group">${prods.map((p) => `<div class="row tap" data-pid="${esc(p.productId)}">${thumb(p.imageUrl, p.name || "?")}
       <div class="body"><div class="t">${esc(p.name || "Produkt " + p.productId)}</div><div class="s">${esc(p.quantity)} × ${p.price != null ? fmt(p.price) : "–"}${p.total != null ? " = " + fmt(p.total) : ""}</div></div>
       ${p.packaging ? "" : addBtn(p)}</div>`).join("")}</div>
     <div class="total"><span>Razem produkty</span><b>${fmt(psum)}</b></div>
@@ -1116,7 +1141,7 @@ async function search() {
     const imgs = new Map((r.data?.products || []).map((x) => [String(x.productId), x.imageUrl]));
     const list = parseProducts(r.text).map((x) => ({ ...x, image: imgs.get(x.id) || null }));
     if (!list.length) { $("results").innerHTML = `<div class="empty"><div class="big b">${ico("search")}</div><b>Nic nie znaleziono</b>Spróbuj innej nazwy.</div>`; return; }
-    $("results").innerHTML = `<div class="group">${list.map((p) => `<div class="row">${thumb(p.image, p.brand || p.name)}
+    $("results").innerHTML = `<div class="group">${list.map((p) => `<div class="row tap" data-pid="${esc(p.id)}">${thumb(p.image, p.brand || p.name)}
       <div class="body"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.brand)}${p.promo ? '<span class="badge">PROMO</span>' : ""}</div></div>
       <div class="price">${esc(p.price)}${p.old ? `<div class="old">${esc(p.old)}</div>` : ""}</div>
       <button class="add" data-id="${p.id}" data-n="${esc(p.name)}" aria-label="Dodaj do koszyka">${ico("plus")}</button></div>`).join("")}</div>`;
@@ -1133,6 +1158,40 @@ async function addProduct(b) {
   } catch (e) { b.style.opacity = 1; b.disabled = false; toast(e.message, true); }
 }
 
+// ---------- KARTA PRODUKTU (dotknięcie wiersza z data-pid; przyciski w wierszu działają jak dotąd) ----------
+document.addEventListener("click", (e) => {
+  const row = e.target.closest("[data-pid]");
+  if (!row || e.target.closest("button, a, input")) return;
+  openProduct(row.dataset.pid);
+});
+async function openProduct(id) {
+  sheet(head("Produkt") + skel(3));
+  try {
+    const r = await tool("frisco_product_details", { product_ids: [id] });
+    if (!$("sheet").classList.contains("on")) return;
+    const p = r.data?.products?.[0] || {}, d = p.details || {};
+    const when = (p.validUntil || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const days = when ? Math.round((new Date(+when[1], +when[2] - 1, +when[3]) - new Date(new Date().toDateString())) / 864e5) : null;
+    const sec = (t, v) => (v ? `<h4>${t}</h4><p>${esc(v)}</p>` : "");
+    const alg = [d.allergensDeclared, (d.allergensDetected || []).length ? "w składzie: " + d.allergensDetected.join(", ") + " (szacunek)" : ""].filter(Boolean).join(" · ");
+    sheet(head(p.name || "Produkt") + `<div class="pdet">
+      ${p.imageUrl ? `<div class="pimg" style="background-image:url('${esc(encodeURI(p.imageUrl))}')"></div>` : ""}
+      <div class="pprice">${p.price != null ? fmt(p.price) : ""}${p.priceBefore ? ` <s style="font-size:16px;color:var(--ink3);font-weight:500">${fmt(p.priceBefore)}</s> <span class="badge">−${Math.round((1 - p.price / p.priceBefore) * 100)}%</span>` : ""}${p.available === false ? ' <span class="badge">niedostępny</span>' : ""}</div>
+      <div class="valid">${ico("cal")}<div><span>Data przydatności</span><b>${when ? `${when[3]}.${when[2]}.${when[1]}` : "Frisco nie podaje"}</b>${days != null ? `<span>${days <= 0 ? "kończy się dziś" : days === 1 ? "jeszcze 1 dzień" : `jeszcze ${days} dni`}</span>` : ""}</div></div>
+      ${p.available === false ? "" : `<button class="btn" id="pAdd" data-id="${esc(id)}" data-n="${esc(p.name || "")}">Dodaj do koszyka</button>`}
+      ${sec("Skład", d.ingredients)}
+      ${sec("Alergeny", alg)}
+      ${(d.nutrition || []).length ? `<h4>Wartości odżywcze (100 g/ml)</h4><table>${d.nutrition.map((n) => `<tr><td>${esc(n.name)}</td><td>${esc(n.per100)}${n.dailyPercent ? ` · ${esc(n.dailyPercent)}` : ""}</td></tr>`).join("")}</table>` : ""}
+      ${sec("Nutri-Score", d.nutriScore)}
+      ${sec("Opis", d.description)}
+      ${sec("Przechowywanie", d.storage)}
+      ${sec("Kraj pochodzenia", d.countryOfOrigin)}
+      ${!d.ingredients && !(d.nutrition || []).length ? `<p class="note" style="margin-top:14px">Frisco nie podaje składu dla tego produktu.</p>` : ""}
+    </div>`);
+    if ($("pAdd")) $("pAdd").onclick = async () => { const b = $("pAdd"); b.disabled = true; try { await tool("frisco_shop", { items: [{ product_id: id, quantity: 1 }], delivery: "keep", user_requested: true }); haptic(); toast("Dodano: " + (p.name || "").slice(0, 40)); refreshAfterChange(); closeSheet(); } catch (e2) { b.disabled = false; toast(e2.message, true); } };
+  } catch (e) { closeSheet(); toast(e.message, true); }
+}
+
 // ---------- PROMOCJE (Frisco: tags=hasPromotion; strony po 30, kategorie z odpowiedzi) ----------
 const PROMO = { q: "", cat: "", page: 0, pages: 0, total: 0, items: [], cats: null, at: 0, seq: 0 };
 const PROMO_TTL = 10 * 60 * 1000;
@@ -1144,7 +1203,7 @@ $("pq").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventD
 const promoDate = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}.${m[2]}` : ""; };
 function promoRow(p) {
   const sub = [p.pack, p.validTo ? "do " + promoDate(p.validTo) : ""].filter(Boolean).join(" · ");
-  return `<div class="row">${thumb(p.imageUrl, p.brand || p.name)}
+  return `<div class="row tap" data-pid="${esc(p.productId)}">${thumb(p.imageUrl, p.brand || p.name)}
     <div class="body"><div class="t">${esc(p.name)}</div><div class="s">${esc(sub)}</div>${p.label ? `<div class="pl">${esc(p.label)}</div>` : ""}</div>
     <div class="price">${p.price != null ? fmt(p.price) : "?"}${p.oldPrice != null ? `<div class="old">${fmt(p.oldPrice)}</div>` : ""}${p.discountPercent ? `<div class="pct">−${esc(p.discountPercent)}%</div>` : ""}</div>
     ${p.available === false ? "" : `<button class="add" data-id="${esc(p.productId)}" data-n="${esc(p.name)}" aria-label="Dodaj do koszyka">${ico("plus")}</button>`}</div>`;
@@ -1194,7 +1253,9 @@ async function loadPromo(more = false) {
 loaders.cart = loadCart;
 $("btnCartRefresh").onclick = () => { haptic(); loadCart(); };
 async function loadCart() {
-  $("cartBox").innerHTML = skel(4);
+  // Zaślepki tylko przy pierwszym wejściu – potem ostatni stan zostaje na ekranie, a odświeżenie idzie w tle.
+  if (!$("cartBox").querySelector(".group, .empty")) $("cartBox").innerHTML = skel(4);
+  $("btnCartRefresh").classList.add("spin");
   try {
     const [r, st] = await Promise.all([tool("frisco_account_cart"), tool("frisco_status", { orders: 1 }).catch(() => null)]);
     const lines = r.data?.lines || [];
@@ -1211,8 +1272,8 @@ async function loadCart() {
       return;
     }
     const total = lines.reduce((s, l) => s + (l.total ?? (l.unitPrice ?? 0) * l.quantity), 0);
-    $("cartBox").innerHTML = `<div class="group">${lines.map((l) => `<div class="row">${thumb(l.imageUrl, l.name || "?")}
-      <div class="body"><div class="t">${esc(l.name || "Produkt " + l.productId)}</div><div class="s">${l.unitPrice != null ? fmt(l.unitPrice) + " / szt." : ""}</div></div>
+    $("cartBox").innerHTML = `<div class="group">${lines.map((l) => `<div class="row tap" data-pid="${esc(l.productId)}">${thumb(l.imageUrl, l.name || "?")}
+      <div class="body"><div class="t">${esc(l.name || "Produkt " + l.productId)}</div><div class="s">${l.unitPrice != null ? fmt(l.unitPrice) + " / szt." : ""}${l.priceBeforePromotion ? ` <s style="color:var(--ink3)">${fmt(l.priceBeforePromotion)}</s><span class="badge">−${Math.round((1 - l.unitPrice / l.priceBeforePromotion) * 100)}%</span>` : ""}</div></div>
       <div class="step" data-id="${esc(l.productId)}" data-q="${esc(l.quantity)}" data-n="${esc(l.name || "")}">
         <button data-d="-1" aria-label="Mniej">${ico(l.quantity > 1 ? "minus" : "trash")}</button><span>${esc(l.quantity)}</span><button data-d="1" aria-label="Więcej">${ico("plus")}</button></div></div>`).join("")}</div>
       <div class="total"><span>Razem produkty</span><b id="cartTotal">${fmt(total)}</b></div>
@@ -1225,7 +1286,8 @@ async function loadCart() {
     $("cClear").onclick = clearCart;
     if ($("cOrder")) $("cOrder").onclick = () => { haptic(); startOrder(); };
     $("cartBox").querySelectorAll(".step button").forEach((b) => (b.onclick = () => stepQty(b)));
-  } catch (e) { $("cartBox").innerHTML = ""; toast(e.message, true); }
+  } catch (e) { if (!$("cartBox").querySelector(".group")) $("cartBox").innerHTML = ""; toast(e.message, true); }
+  finally { $("btnCartRefresh").classList.remove("spin"); }
 }
 
 // +/− w koszyku: krótka seria kliknięć = jeden zapis (ilość docelowa); 1 → − pyta o usunięcie.
@@ -1237,7 +1299,7 @@ async function stepQty(b) {
   if (q < 1) {
     if (!(await ask("Usunąć produkt?", box.dataset.n, "Usuń", true))) return;
     box.classList.add("busy");
-    try { await tool("frisco_cart_remove", { product_ids: [id], user_requested: true }); haptic(); toast("Usunięto"); loadCart(); }
+    try { await tool("frisco_cart_remove", { product_ids: [id], user_requested: true }); haptic(); toast("Usunięto"); box.closest(".row")?.remove(); loadCart(); }
     catch (e) { box.classList.remove("busy"); toast(e.message, true); }
     return;
   }
@@ -1295,11 +1357,13 @@ document.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => {
   R.src = b.dataset.src;
   document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
   $("rq").value = ""; $("rq").placeholder = R.src === "tm" ? "Szukaj w Cookidoo…" : "Szukaj w moich przepisach…";
+  $("rsearch").hidden = R.src === "plan" || R.src === "shop";
   renderChips(); loadRecipes();
 }));
 
 async function renderChips() {
   const box = $("rchips");
+  if (R.src === "plan" || R.src === "shop") { box.innerHTML = ""; return; }
   if (R.src === "db") {
     box.innerHTML = [["all", "Wszystkie"], ...Object.entries(MEALS)].map(([k, v]) => `<button data-meal="${k}" class="${R.meal === k ? "on" : ""}">${v}</button>`).join("");
     box.querySelectorAll("button").forEach((b) => (b.onclick = () => { R.meal = b.dataset.meal; renderChips(); renderDb(); }));
@@ -1380,6 +1444,8 @@ $("selCart").onclick = async () => {
 async function loadRecipes() {
   const seq = ++R.seq, box = $("rbox");
   if (R.src === "db") return loadDb();
+  if (R.src === "plan") return loadPlan(seq);
+  if (R.src === "shop") return loadShopRecipes(seq);
   if (R.view === "kolekcje") return loadCollections(seq);
   if (R.view.startsWith("kol:")) return loadCollection(seq, R.view.slice(4));
   const w = weekOf(R.week);
@@ -1469,6 +1535,71 @@ async function loadCollection(seq, id) {
       } catch (e) { moreBtn.disabled = false; moreBtn.textContent = "Pokaż więcej"; toast(e.message, true); }
     };
   } catch (e) { if (seq === R.seq) { box.innerHTML = top(""); bindBack(); toast(e.message, true); } }
+}
+
+// ---------- PLAN TYGODNIA (planer: generate_meal_plan / get_meal_plan; koszyk: frisco_shop plan) ----------
+const MEAL_PL = { sniadanie: "Śniadanie", lunchbox: "Lunchbox", obiad: "Obiad", przekaska: "Przekąska", kolacja: "Kolacja", owoce: "Owoce" };
+const dayPl = (isoDay) => new Date(isoDay + "T12:00:00").toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+async function loadPlan(seq) {
+  const box = $("rbox");
+  box.innerHTML = skel(4);
+  let plan = null;
+  try { plan = (await tool("get_meal_plan", { include_recipes: false })).data?.plan || null; } catch { plan = null; }
+  if (seq !== R.seq) return;
+  const actions = `<div class="group" style="margin-bottom:14px">
+      <button class="row tap" id="pNewD"><div class="av g">${ico("cal")}</div><div class="body"><div class="t">Nowy plan: obiady na 7 dni</div><div class="s">planer dobiera przepisy (budżet, sezon, zapasy)</div></div></button>
+      <button class="row tap" id="pNewA"><div class="av b">${ico("cal")}</div><div class="body"><div class="t">Nowy plan: wszystkie posiłki</div><div class="s">śniadania, lunchboxy, obiady, przekąski, kolacje</div></div></button></div>`;
+  if (!plan) {
+    box.innerHTML = actions + `<div class="empty"><div class="big g">${ico("cal")}</div><b>Brak planu</b>Utwórz plan na tydzień.</div>`;
+  } else {
+    const days = new Map();
+    for (const e of plan.entries) { if (!days.has(e.date)) days.set(e.date, []); days.get(e.date).push(e); }
+    box.innerHTML = `<div class="note" style="margin:0 0 10px">Plan nr ${esc(plan.id)} · ${esc(plan.startDate)} – ${esc(plan.endDate)}${plan.estimatedCost != null ? ` · szacunek ${fmt(plan.estimatedCost)}` : ""}</div>
+      <button class="btn" id="pCart" style="margin:0 0 14px">Składniki całego planu do koszyka</button>` +
+      [...days].map(([d, es]) => `<h3 style="text-transform:capitalize">${esc(dayPl(d))}</h3><div class="group">${es.map((e) => `<button class="row tap" data-rid="${esc(e.recipeId)}">
+        <div class="av a">${ico("chef")}</div><div class="body"><div class="t">${esc(e.recipeName)}</div><div class="s">${esc(MEAL_PL[e.mealType] || e.mealType)} · ${esc(String(Math.round(e.servings * 10) / 10).replace(".", ","))} ${Number.isInteger(e.servings) ? plural(e.servings, "porcja", "porcje", "porcji") : "porcji"}</div></div>${ico("chev").replace('class="ico"', 'class="ico chev"')}</button>`).join("")}</div>`).join("") +
+      `<h3>Nowy plan</h3>` + actions;
+    box.querySelectorAll("[data-rid]").forEach((b) => (b.onclick = () => openDb(+b.dataset.rid)));
+    $("pCart").onclick = async () => {
+      if (!(await ask("Składniki planu do koszyka?", `Produkty na ${plan.entries.length} ${plural(plan.entries.length, "posiłek", "posiłki", "posiłków")} z planu nr ${plan.id} trafią do koszyka Frisco. Termin dostawy bez zmian.`, "Dodaj do koszyka"))) return;
+      const b = $("pCart"); b.disabled = true; b.textContent = "Dobieram produkty…";
+      try {
+        const r = await tool("frisco_shop", { plan: plan.id, delivery: "keep", user_requested: true });
+        haptic(); toast(/✅/.test(r.text) ? "Składniki planu w koszyku" : r.text.split(String.fromCharCode(10)).pop()); refreshAfterChange();
+      } catch (e) { toast(e.message, true); }
+      b.disabled = false; b.textContent = "Składniki całego planu do koszyka";
+    };
+  }
+  const gen = async (meals, btn) => {
+    btn.disabled = true; btn.style.opacity = .6;
+    try {
+      const args = { days: 7, seed: Math.floor(Math.random() * 1e6) };
+      if (meals) args.meal_types = meals;
+      await tool("generate_meal_plan", args); haptic(); toast("Nowy plan gotowy"); loadRecipes();
+    } catch (e) { btn.disabled = false; btn.style.opacity = 1; toast(e.message, true); }
+  };
+  $("pNewD").onclick = () => gen(["obiad"], $("pNewD"));
+  $("pNewA").onclick = () => gen(null, $("pNewA"));
+}
+
+// ---------- PRZEPISY W KOSZYKU I ZAMÓWIONE (frisco_cart_recipes) ----------
+async function loadShopRecipes(seq) {
+  const box = $("rbox");
+  box.innerHTML = skel(3);
+  try {
+    await loadCartRecipes();
+    if (seq !== R.seq) return;
+    const SRC = { cookidoo: "Cookidoo", plan: "Plan tygodnia", baza: "Moje przepisy" };
+    const row = (x, extra) => `<button class="row tap" data-src="${esc(x.source)}" data-ref="${esc(x.ref)}"><div class="av ${x.source === "cookidoo" ? "g" : "a"}">${ico("chef")}</div>
+      <div class="body"><div class="t">${esc(x.name)}</div><div class="s">${esc(SRC[x.source] || "")}${extra ? " · " + esc(extra) : ""}</div></div>${ico("chev").replace('class="ico"', 'class="ico chev"')}</button>`;
+    const byOrder = new Map();
+    for (const x of CR.ordered) { const k = x.orderNr || "–"; if (!byOrder.has(k)) byOrder.set(k, []); byOrder.get(k).push(x); }
+    box.innerHTML = `<h3>W koszyku</h3>` + (CR.inCart.length ? `<div class="group">${CR.inCart.map((x) => row(x, x.servings ? `${x.servings} porcji` : "")).join("")}</div>`
+        : `<p class="note">Nie ma składników z przepisów w koszyku.</p>`) +
+      `<h3>Zamówione</h3>` + (byOrder.size ? [...byOrder].map(([nr, xs]) => `<div class="note" style="margin:10px 0 6px">Zamówienie ${nr === "–" ? "" : "nr " + esc(nr)}${xs[0].orderedAt ? " · " + esc(xs[0].orderedAt.slice(0, 10)) : ""}</div>
+        <div class="group">${xs.map((x) => row(x, "")).join("")}</div>`).join("") : `<p class="note">Jeszcze nic nie zamówiono z przepisów.</p>`);
+    box.querySelectorAll("[data-ref]").forEach((b) => (b.onclick = () => (b.dataset.src === "cookidoo" ? openCk(b.dataset.ref) : openDb(+b.dataset.ref))));
+  } catch (e) { if (seq === R.seq) { box.innerHTML = ""; toast(e.message, true); } }
 }
 
 async function openCk(id) {
