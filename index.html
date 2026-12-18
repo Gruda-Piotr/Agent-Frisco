@@ -439,6 +439,7 @@
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12.2V4.5A1.5 1.5 0 0 1 4.5 3h7.7a1.5 1.5 0 0 1 1.06.44l7.3 7.3a1.5 1.5 0 0 1 0 2.12l-7.7 7.7a1.5 1.5 0 0 1-2.12 0l-7.3-7.3A1.5 1.5 0 0 1 3 12.2z"/><circle cx="8" cy="8" r="1.6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
 </svg>
 
@@ -534,6 +535,7 @@
 <section class="screen" id="s-cart">
   <div class="topbar"><span class="eyebrow">Frisco</span>
     <div style="display:flex;gap:10px">
+      <button class="round" id="btnCartShare" aria-label="Udostępnij koszyk jako PDF" hidden><svg class="ico"><use href="#i-share"/></svg></button>
       <button class="round" id="btnCartClear" aria-label="Wyczyść koszyk" style="color:var(--red)" hidden><svg class="ico"><use href="#i-trash"/></svg></button>
       <button class="round" id="btnCartRefresh" aria-label="Odśwież koszyk"><svg class="ico"><use href="#i-refresh"/></svg></button></div></div>
   <h1>Koszyk</h1>
@@ -645,6 +647,27 @@ async function tool(name, args) {
 }
 function setConn(ok) {
   $("conn").innerHTML = `<span class="dot ${ok ? "ok" : "bad"}"></span>${ok ? esc(A.name || "Połączono") : "Brak połączenia"}`;
+}
+
+
+// ---------- UDOSTĘPNIJ PDF (koszyk / zamówienie – np. żeby ktoś sprawdził listę) ----------
+// PDF robi bramka na komputerze (zdjęcia, ilości, ceny, bez adresu); telefon otwiera systemowe „Udostępnij” (WhatsApp, Wiadomości, Mail…).
+async function sharePdf(body, filename, text) {
+  if (!A.url || !A.token) { openSettings(); return; }
+  toast("Przygotowuję PDF…");
+  try {
+    const res = await fetch(A.url + "/api/share/pdf", { method: "POST", headers: { authorization: "Bearer " + A.token, "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Błąd " + res.status);
+    const file = new File([await res.blob()], filename, { type: "application/pdf" });
+    haptic();
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: filename, text }); } catch (e) { if (e.name !== "AbortError") throw e; }
+      return;
+    }
+    const url = URL.createObjectURL(file); // bez udostępniania plików (komputer) – pobranie
+    const a = document.createElement("a"); a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { toast("Nie udało się przygotować PDF: " + e.message, true); }
 }
 
 // ---------- nawigacja ----------
@@ -966,6 +989,7 @@ async function clearCart() {
 $("tClear").onclick = clearCart;
 $("tPlan").onclick = () => { R.src = "plan"; document.querySelectorAll("#s-recipes .seg button").forEach((x) => x.classList.toggle("on", x.dataset.src === "plan")); $("rsearch").hidden = true; go("recipes"); };
 $("btnCartClear").onclick = clearCart;
+$("btnCartShare").onclick = () => sharePdf({ kind: "cart" }, "koszyk-frisco.pdf", "Koszyk Frisco – sprawdzisz listę?");
 
 // ---------- ZAMÓWIENIA (historia, podsumowania; tylko odczyt – „Zamów ponownie” dodaje do koszyka jak lista) ----------
 const MONTHS = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
@@ -1081,9 +1105,11 @@ function showOrder(o) {
     <div class="total"><span>Razem produkty</span><b>${fmt(psum)}</b></div>
     ${real.length ? `<button class="btn" id="oAgain">Zamów ponownie · ${real.length} ${plural(real.length, "produkt", "produkty", "produktów")}</button>` : ""}
     ${isUnpaid(o) && A.role === "owner" ? `<button class="btn" id="oPay">Zapłać ${esc(fmt(o.unpaid))}</button>` : ""}
+    <button class="btn ghost" id="oShare">Udostępnij PDF</button>
     <button class="btn ghost" id="oClose">Zamknij</button>`);
   $("sheetBody").querySelectorAll(".add").forEach((b) => (b.onclick = () => addProduct(b)));
   $("oClose").onclick = closeSheet;
+  $("oShare").onclick = () => sharePdf({ kind: "order", order: o.nr }, `zamowienie-${o.nr}.pdf`, `Zamówienie Frisco ${o.nr} – sprawdzisz listę?`);
   if ($("oPay")) $("oPay").onclick = () => startPay(o.nr);
   if ($("oAgain")) $("oAgain").onclick = () => reorder(o, real.length);
 }
@@ -1265,6 +1291,7 @@ async function loadCart() {
     const why = !st ? "Nie udało się sprawdzić minimum i terminu" : s.missing > 0 ? `Brakuje ${fmt(s.missing)} do minimum ${fmt(s.min)}` : !curSlot ? "Wybierz termin dostawy, aby zamówić" : "";
     setCount(lines.length);
     $("btnCartClear").hidden = !lines.length;
+    $("btnCartShare").hidden = !lines.length;
     if (!lines.length) {
       $("cartBox").innerHTML = `<div class="empty"><div class="big g">${ico("cart")}</div><b>Koszyk jest pusty</b>Dodaj produkty z wyszukiwarki albo całą listę.
         <button class="btn" style="margin-top:20px" id="emptyGo">Szukaj produktów</button></div>`;
