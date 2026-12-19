@@ -18,7 +18,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.tmecosys.com https://res.cloudinary.com https://cdn.aniagotuje.com; connect-src 'self' https://*.ts.net https://*.ts.net:* http://127.0.0.1:5181 http://localhost:5181; media-src 'self' blob: data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.ts.net https://*.ts.net:* http://127.0.0.1:5181 http://localhost:5181; media-src 'self' blob: data:">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -248,6 +248,10 @@
   .chips button { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
   .chips button.on { background: var(--brand); color: #fff; }
   .chips .sep { flex: none; width: 1px; background: var(--sep); margin: 4px 2px; }
+  .chips[hidden] { display: none; }
+  .chips.portals button { border-radius: 10px; }
+  .chips.portals button .n { font-weight: 500; opacity: .7; margin-left: 4px; }
+  .chips.portals button.addurl { background: transparent; box-shadow: inset 0 0 0 1.5px var(--brand); color: var(--brand); }
   .weeknav { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; }
   .weeknav b { font-size: 16px; }
   .weeknav button { width: 36px; height: 36px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; }
@@ -570,11 +574,11 @@
 <section class="screen" id="s-recipes">
   <h1>Przepisy</h1>
   <div class="seg" role="tablist">
-    <button class="on" data-src="tm">Thermomix</button>
-    <button data-src="db">Moje</button>
+    <button class="on" data-src="my">Moje przepisy</button>
     <button data-src="plan">Plan</button>
     <button data-src="shop">Zakupy</button>
   </div>
+  <div class="chips portals" id="rportals" role="tablist" aria-label="Portale z przepisami"></div>
   <div class="searchbar" id="rsearch"><label class="sb"><svg class="ico"><use href="#i-search"/></svg>
     <input id="rq" type="search" enterkeyhint="search" placeholder="Szukaj w Cookidoo…" autocomplete="off" aria-label="Szukaj przepisu"></label></div>
   <div class="chips" id="rchips"></div>
@@ -1375,7 +1379,7 @@ async function loadLists() {
 // ---------- PRZEPISY ----------
 const MEALS = { sniadanie: "Śniadanie", obiad: "Obiad", kolacja: "Kolacja", lunchbox: "Lunchbox", przekaska: "Przekąska", owoce: "Owoce" };
 const DIFF = { easy: "łatwy", medium: "średni", advanced: "trudny" };
-const R = { src: "tm", view: "kalendarz", week: 0, meal: "all", cats: null, db: null, seq: 0, sel: new Map() };
+const R = { src: "tm", myLast: "tm", host: "*", view: "kalendarz", week: 0, meal: "all", cats: null, db: null, seq: 0, sel: new Map() };
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function weekOf(offset) {
   const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset * 7);
@@ -1386,14 +1390,71 @@ function weekOf(offset) {
   return { day: iso(d), label, range: mon.getMonth() === sun.getMonth() ? `${f(mon)}–${f(sun, 1)}` : `${f(mon, 1)} – ${f(sun, 1)}` };
 }
 
-loaders.recipes = () => { renderChips(); loadRecipes(); };
-document.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => {
-  if (R.src === b.dataset.src) return;
-  R.src = b.dataset.src;
-  document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
-  $("rq").value = ""; $("rq").placeholder = R.src === "tm" ? "Szukaj w Cookidoo…" : "Szukaj w moich przepisach…";
-  $("rsearch").hidden = R.src === "plan" || R.src === "shop";
-  renderChips(); loadRecipes();
+loaders.recipes = () => { syncRecipeTabs(); renderChips(); loadRecipes(); };
+const isMy = () => R.src === "tm" || R.src === "db";
+/** Zakładki „Moje przepisy”: Thermomix i portale (wg linków zapisanych przepisów), „Własne” – bez linku. */
+function syncRecipeTabs() {
+  document.querySelectorAll("#s-recipes .seg button").forEach((x) => x.classList.toggle("on", x.dataset.src === "my" ? isMy() : x.dataset.src === R.src));
+  $("rq").placeholder = R.src === "tm" ? "Szukaj w Cookidoo…" : R.host !== "*" && R.host ? `Szukaj w ${R.host}…` : "Szukaj w moich przepisach…";
+  $("rsearch").hidden = !isMy();
+  renderPortals();
+}
+function renderPortals() {
+  const box = $("rportals");
+  box.hidden = !isMy();
+  if (!isMy()) return;
+  const hosts = new Map();
+  let own = 0;
+  for (const r of R.db || []) r.host ? hosts.set(r.host, (hosts.get(r.host) || 0) + 1) : own++;
+  const tabs = [["tm", "Thermomix", null], ...(R.db ? [["*", "Wszystkie", R.db.length]] : []),
+    ...[...hosts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([h, n]) => [h, h, n]), ...(own ? [["", "Własne", own]] : [])];
+  const on = (k) => (k === "tm" ? R.src === "tm" : R.src === "db" && R.host === k);
+  box.innerHTML = tabs.map(([k, label, n]) => `<button role="tab" data-portal="${esc(k)}" class="${on(k) ? "on" : ""}" aria-selected="${on(k)}">${esc(label)}${n != null ? `<span class="n">${n}</span>` : ""}</button>`).join("")
+    + `<button class="addurl" id="rAddUrl">+ Dodaj z linku</button>`;
+  box.querySelectorAll("[data-portal]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.portal;
+    if (k === "tm") R.src = "tm"; else { R.src = "db"; R.host = k; }
+    R.myLast = R.src; $("rq").value = "";
+    syncRecipeTabs(); renderChips(); loadRecipes();
+  }));
+  $("rAddUrl").onclick = addRecipeFromUrl;
+  box.querySelector("button.on")?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  if (!R.db) loadDbQuiet();
+}
+async function loadDbQuiet() {
+  if (R.dbLoading) return;
+  R.dbLoading = true;
+  try { R.db = (await tool("list_recipes")).data?.recipes || []; renderPortals(); } catch { /* zakładki portali pojawią się przy następnym wejściu */ }
+  R.dbLoading = false;
+}
+/** Ulubiony przepis z dowolnego portalu: wklejony link → agent odczytuje nazwę, składniki, porcje i zdjęcie ze strony. */
+function addRecipeFromUrl() {
+  sheet(head("Dodaj przepis z linku") + `<p class="note">Wklej adres przepisu z dowolnego portalu (np. aniagotuje.pl, przepisy.pl). Agent zapisze nazwę, składniki, porcje i zdjęcie; sposób przygotowania zostaje na stronie (link w przepisie).</p>
+    <label class="field"><span>Adres przepisu</span><input id="rUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://…"></label>
+    <button class="btn" id="rUrlGo">Zapisz w ulubionych</button>`);
+  const inp = $("rUrl");
+  navigator.clipboard?.readText?.().then((t) => { if (/^https:\/\/\S+$/.test((t || "").trim()) && !inp.value) inp.value = t.trim(); }).catch(() => {});
+  setTimeout(() => inp.focus(), 50);
+  $("rUrlGo").onclick = async () => {
+    const url = inp.value.trim();
+    if (!/^https:\/\//i.test(url)) { toast("Podaj adres zaczynający się od https://", true); return; }
+    $("rUrlGo").disabled = true; $("rUrlGo").textContent = "Odczytuję przepis…";
+    try {
+      const r = await tool("import_recipe_url", { url });
+      const rec = r.data?.recipe;
+      closeSheet(); haptic(); toast(r.data?.created === false ? "Ten przepis już jest w ulubionych" : "Zapisano w ulubionych");
+      R.db = null; R.src = "db"; R.myLast = "db"; R.host = rec?.host || "*"; $("rq").value = "";
+      syncRecipeTabs(); renderChips(); await loadDb();
+      if (rec?.id) openDb(rec.id);
+    } catch (e) { $("rUrlGo").disabled = false; $("rUrlGo").textContent = "Zapisz w ulubionych"; toast(e.message, true); }
+  };
+}
+document.querySelectorAll("#s-recipes .seg button").forEach((b) => (b.onclick = () => {
+  const next = b.dataset.src === "my" ? R.myLast : b.dataset.src;
+  if (R.src === next) return;
+  R.src = next;
+  $("rq").value = "";
+  syncRecipeTabs(); renderChips(); loadRecipes();
 }));
 
 async function renderChips() {
@@ -1672,13 +1733,13 @@ function showRecipe(x) {
 async function loadDb() {
   if (R.db) return renderDb();
   $("rbox").innerHTML = skel(6);
-  try { R.db = (await tool("list_recipes")).data?.recipes || []; renderDb(); }
+  try { R.db = (await tool("list_recipes")).data?.recipes || []; renderPortals(); renderDb(); }
   catch (e) { $("rbox").innerHTML = ""; toast(e.message, true); }
 }
 function renderDb() {
   if (R.src !== "db" || !R.db) return;
   const q = $("rq").value.trim().toLowerCase();
-  const list = R.db.filter((r) => (R.meal === "all" || r.mealType === R.meal) && (!q || r.name.toLowerCase().includes(q) || (r.tags || []).some((t) => t.includes(q))))
+  const list = R.db.filter((r) => (R.host === "*" || (r.host || "") === R.host) && (R.meal === "all" || r.mealType === R.meal) && (!q || r.name.toLowerCase().includes(q) || (r.tags || []).some((t) => t.includes(q))))
     .sort((a, b) => a.name.localeCompare(b.name, "pl"));
   if (!list.length) { $("rbox").innerHTML = `<div class="empty"><div class="big g">${ico("chef")}</div><b>Brak przepisów</b>Zmień filtr albo frazę.</div>`; return; }
   const shown = list.slice(0, 60);
@@ -2214,7 +2275,7 @@ loaders.chat = async () => {
 // Dostęp: Ustawienia → Claude → „Połącz Claude” otwiera okno łączenia (10 min); strona logowania Claude pokazuje kod, tu go zatwierdzasz.
 // Zamówienie / płatność z czatu Claude: tu zatwierdzasz kwotę – bez tego serwer nic nie złoży i nie zapłaci.
 const remoteSeen = new Set();
-let remoteArmedUntil = 0, remoteLimits = null;
+let remoteArmedUntil = 0, remoteLimits = null, remoteConn = null;
 async function checkRemoteRequests() {
   if (A.role !== "owner" || document.hidden || !A.url || !A.token) return;
   let d;
@@ -2223,7 +2284,7 @@ async function checkRemoteRequests() {
     if (!res.ok) return;
     d = await res.json();
   } catch { return; }
-  remoteArmedUntil = d.armedUntil || 0; remoteLimits = d.limits || remoteLimits;
+  remoteArmedUntil = d.armedUntil || 0; remoteLimits = d.limits || remoteLimits; remoteConn = d.connection || remoteConn;
   renderRemoteBox();
   const r = (d.requests || []).find((x) => !remoteSeen.has(x.id));
   if (!r) return;
@@ -2257,9 +2318,14 @@ function renderRemoteBox() {
   const box = $("remoteBox");
   if (!box) return;
   const left = Math.max(0, Math.ceil((remoteArmedUntil - Date.now()) / 60000));
+  // Połączony Claude (ważne logowanie) – nic nie trzeba klikać; „Połącz” tylko dla nowego urządzenia / po wylogowaniu.
+  const seen = remoteConn?.lastSeen ? new Date(remoteConn.lastSeen).toLocaleString("pl-PL", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
   box.innerHTML = left
     ? `<p class="note">Łączenie otwarte jeszcze ok. ${left} min. Połącz konektor Agent-Frisco w Claude – prośba z kodem pojawi się tutaj.</p>`
-    : `<p class="note">Łączysz Claude z agentem (raz, potem Claude pamięta)? Kliknij poniżej – przez 10 minut Claude może poprosić o dostęp, a Ty porównasz kod. Poza tym oknem nikt nie może o niego poprosić.</p>
+    : remoteConn?.connected
+      ? `<p class="note">✅ Claude jest połączony – nic nie musisz klikać${seen ? ` (ostatnio: ${esc(seen)})` : ""}. Łączenie od nowa tylko po wylogowaniu albo dla nowego konta Claude.</p>
+         <button class="btn ghost" id="rArm">Połącz nowe konto Claude</button>`
+      : `<p class="note">Łączysz Claude z agentem (raz, potem Claude pamięta)? Kliknij poniżej – przez 10 minut Claude może poprosić o dostęp, a Ty porównasz kod. Poza tym oknem nikt nie może o niego poprosić.</p>
        <button class="btn" id="rArm">Połącz Claude</button>`;
   if (remoteLimits) box.insertAdjacentHTML("beforeend", `<p class="note">Zamówienia i płatności z Claude: wystarczy Twoje „tak” w czacie do ${esc(fmt(remoteLimits.maxAmount))} (najwyżej ${remoteLimits.perDay} zamówienia i ${remoteLimits.perDay} płatności na dobę). Powyżej – zatwierdzasz tutaj. Zdalnie zamówienie trafi tylko pod adres, który już jest na koncie.</p>`);
   box.insertAdjacentHTML("beforeend", `<button class="btn ghost" id="rLogout">Wyloguj Claude</button>`);
@@ -2268,7 +2334,7 @@ function renderRemoteBox() {
   });
   $("rLogout").onclick = async () => {
     if (!(await ask("Wylogować Claude?", "Wszystkie połączenia Claude z agentem zostaną zerwane. Żeby znów używać agenta w Claude, połączysz konektor od nowa.", "Wyloguj", true))) return;
-    try { await api("/api/remote/logout", {}); toast("Claude wylogowany"); } catch (e) { toast(e.message, true); }
+    try { await api("/api/remote/logout", {}); remoteConn = { connected: false, lastSeen: null }; renderRemoteBox(); toast("Claude wylogowany"); } catch (e) { toast(e.message, true); }
   };
 }
 
