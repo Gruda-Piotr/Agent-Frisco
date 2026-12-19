@@ -249,6 +249,7 @@
   .chips button.on { background: var(--brand); color: #fff; }
   .chips .sep { flex: none; width: 1px; background: var(--sep); margin: 4px 2px; }
   .chips[hidden] { display: none; }
+  .rc .fav { position: absolute; top: 8px; left: 8px; z-index: 2; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; font-size: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
   .chips.portals button { border-radius: 10px; }
   .chips.portals button .n { font-weight: 500; opacity: .7; margin-left: 4px; }
   .chips.portals button.addurl { background: transparent; box-shadow: inset 0 0 0 1.5px var(--brand); color: var(--brand); }
@@ -1379,7 +1380,7 @@ async function loadLists() {
 // ---------- PRZEPISY ----------
 const MEALS = { sniadanie: "Śniadanie", obiad: "Obiad", kolacja: "Kolacja", lunchbox: "Lunchbox", przekaska: "Przekąska", owoce: "Owoce" };
 const DIFF = { easy: "łatwy", medium: "średni", advanced: "trudny" };
-const R = { src: "db", myLast: "db", host: "*", view: "kalendarz", week: 0, meal: "all", cats: null, db: null, seq: 0, sel: new Map() };
+const R = { src: "db", myLast: "db", host: "fav", view: "kalendarz", week: 0, meal: "all", cats: null, db: null, seq: 0, sel: new Map() };
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function weekOf(offset) {
   const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset * 7);
@@ -1395,7 +1396,7 @@ const isMy = () => R.src === "tm" || R.src === "db";
 /** Zakładki „Moje przepisy”: Thermomix i portale (wg linków zapisanych przepisów), „Własne” – bez linku. */
 function syncRecipeTabs() {
   document.querySelectorAll("#s-recipes .seg button").forEach((x) => x.classList.toggle("on", x.dataset.src === "my" ? isMy() : x.dataset.src === R.src));
-  $("rq").placeholder = R.src === "tm" ? "Szukaj w Cookidoo…" : R.host !== "*" && R.host ? `Szukaj w ${R.host}…` : "Szukaj w moich przepisach…";
+  $("rq").placeholder = R.src === "tm" ? "Szukaj w Cookidoo…" : R.host === "fav" ? "Szukaj w ulubionych…" : R.host !== "*" && R.host ? `Szukaj w ${R.host}…` : "Szukaj w moich przepisach…";
   $("rsearch").hidden = !isMy();
   renderPortals();
 }
@@ -1406,8 +1407,9 @@ function renderPortals() {
   const hosts = new Map();
   let own = 0;
   for (const r of R.db || []) r.host ? hosts.set(r.host, (hosts.get(r.host) || 0) + 1) : own++;
-  const tabs = [["*", "Moje zapisane", R.db ? R.db.length : null], ["tm", "Thermomix", null],
-    ...[...hosts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([h, n]) => [h, h, n]), ...(own ? [["", "Własne", own]] : [])];
+  const favN = (R.db || []).filter((r) => r.favorite).length;
+  const tabs = [["fav", "❤️ Ulubione", R.db ? favN : null], ["tm", "Thermomix", null], ["*", "Wszystkie", R.db ? R.db.length : null],
+    ...[...hosts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([h, n]) => [h, h, n]), ...(own ? [["", "Startowe", own]] : [])];
   const on = (k) => (k === "tm" ? R.src === "tm" : R.src === "db" && R.host === k);
   box.innerHTML = tabs.map(([k, label, n]) => `<button role="tab" data-portal="${esc(k)}" class="${on(k) ? "on" : ""}" aria-selected="${on(k)}">${esc(label)}${n != null ? `<span class="n">${n}</span>` : ""}</button>`).join("")
     + `<button class="addurl" id="rAddUrl">+ Dodaj z linku</button>`;
@@ -1443,7 +1445,7 @@ function addRecipeFromUrl() {
       const r = await tool("import_recipe_url", { url });
       const rec = r.data?.recipe;
       closeSheet(); haptic(); toast(r.data?.created === false ? "Ten przepis już jest w ulubionych" : "Zapisano w ulubionych");
-      R.db = null; R.src = "db"; R.myLast = "db"; R.host = rec?.host || "*"; $("rq").value = "";
+      R.db = null; R.src = "db"; R.myLast = "db"; R.host = "fav"; $("rq").value = "";
       syncRecipeTabs(); renderChips(); await loadDb();
       if (rec?.id) openDb(rec.id);
     } catch (e) { $("rUrlGo").disabled = false; $("rUrlGo").textContent = "Zapisz w ulubionych"; toast(e.message, true); }
@@ -1496,7 +1498,8 @@ function card(c, attr) {
   const bg = c.image ? ` style="background-image:url('${esc(encodeURI(c.image))}')"` : "";
   const meta = [c.minutes ? `${ico("clock").replace('class="ico"', 'class="ico" style="width:13px;height:13px;display:inline;vertical-align:-2px"')} ${c.minutes} min` : "",
     c.rating ? `<span><span class="star">★</span> ${String(c.rating).replace(".", ",")}${c.ratings ? ` (${fmtK(c.ratings)})` : ""}</span>` : ""].filter(Boolean).join("");
-  return `<button class="rc ${R.sel.has(key) ? "sel" : ""}" data-${attr}="${esc(c.id)}"><span class="pick" role="checkbox" aria-checked="${R.sel.has(key)}" aria-label="Zaznacz do koszyka" data-pick="${esc(key)}" data-name="${esc(c.name)}">${ico("check")}</span><div class="ph"${bg}>${c.image ? "" : ico("chef")}</div>
+  const fav = attr === "db" ? `<span class="fav ${c.favorite ? "on" : ""}" role="button" aria-pressed="${!!c.favorite}" aria-label="${c.favorite ? "Usuń z ulubionych" : "Dodaj do ulubionych"}" data-fav="${esc(c.id)}">${c.favorite ? "❤️" : "🤍"}</span>` : "";
+  return `<button class="rc ${R.sel.has(key) ? "sel" : ""}" data-${attr}="${esc(c.id)}">${fav}<span class="pick" role="checkbox" aria-checked="${R.sel.has(key)}" aria-label="Zaznacz do koszyka" data-pick="${esc(key)}" data-name="${esc(c.name)}">${ico("check")}</span><div class="ph"${bg}>${c.image ? "" : ico("chef")}</div>
     <div class="bd"><div class="t">${esc(c.name)}</div>${meta ? `<div class="s">${meta}</div>` : ""}</div></button>`;
 }
 const bindCards = (root) => { root.querySelectorAll("[data-ck]").forEach((b) => (b.onclick = () => openCk(b.dataset.ck))); bindPicks(root); };
@@ -1739,14 +1742,30 @@ async function loadDb() {
 function renderDb() {
   if (R.src !== "db" || !R.db) return;
   const q = $("rq").value.trim().toLowerCase();
-  const list = R.db.filter((r) => (R.host === "*" || (r.host || "") === R.host) && (R.meal === "all" || r.mealType === R.meal) && (!q || r.name.toLowerCase().includes(q) || (r.tags || []).some((t) => t.includes(q))))
+  const list = R.db.filter((r) => (R.host === "*" || (R.host === "fav" ? r.favorite : (r.host || "") === R.host)) && (R.meal === "all" || r.mealType === R.meal) && (!q || r.name.toLowerCase().includes(q) || (r.tags || []).some((t) => t.includes(q))))
     .sort((a, b) => a.name.localeCompare(b.name, "pl"));
+  if (!list.length && R.host === "fav" && !q && R.meal === "all") {
+    $("rbox").innerHTML = `<div class="empty"><div class="big g">❤️</div><b>Twoje ulubione przepisy</b>Dotknij 🤍 na przepisie w zakładce Wszystkie albo przy portalu – albo dodaj przepis z dowolnej strony.<br><br><button class="btn" id="favAdd">+ Dodaj z linku</button></div>`;
+    $("favAdd").onclick = addRecipeFromUrl; return;
+  }
   if (!list.length) { $("rbox").innerHTML = `<div class="empty"><div class="big g">${ico("chef")}</div><b>Brak przepisów</b>Zmień filtr albo frazę.</div>`; return; }
   const shown = list.slice(0, 60);
   $("rbox").innerHTML = `<p class="note">${list.length} ${plural(list.length, "przepis", "przepisy", "przepisów")}${list.length > shown.length ? " – pokazuję 60, zawęź wyszukiwanie" : ""}</p>
-    <div class="grid">${shown.map((r) => card({ id: r.id, name: r.name, image: r.imageUrl, minutes: r.minutes }, "db")).join("")}</div>`;
+    <div class="grid">${shown.map((r) => card({ id: r.id, name: r.name, image: r.imageUrl, minutes: r.minutes, favorite: !!r.favorite }, "db")).join("")}</div>`;
   $("rbox").querySelectorAll("[data-db]").forEach((b) => (b.onclick = () => openDb(+b.dataset.db)));
+  $("rbox").querySelectorAll("[data-fav]").forEach((h) => (h.onclick = (e) => { e.stopPropagation(); toggleFav(+h.dataset.fav); }));
   bindPicks($("rbox"));
+}
+/** Serduszko: przepis do „Ulubionych” albo z nich (zostaje w bazie). */
+async function toggleFav(id, after) {
+  const r = (R.db || []).find((x) => x.id === id);
+  const next = !(r?.favorite);
+  try {
+    await tool("recipe_favorite", { recipe_id: id, favorite: next });
+    if (r) r.favorite = next;
+    haptic(); toast(next ? "Dodano do ulubionych" : "Usunięto z ulubionych");
+    renderPortals(); renderDb(); after?.(next);
+  } catch (e) { toast(e.message, true); }
 }
 async function openDb(id) {
   sheet(head("Przepis") + skel(4));
@@ -1766,6 +1785,15 @@ async function openDb(id) {
       steps: String(r.instructions || "").split(/\n+|(?<=\.)\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ])/).map((s) => s.trim()).filter((s) => s.length > 2),
       cart: { recipe: r.id },
     });
+    const h2 = document.querySelector("#sheetBody h2");
+    if (h2) {
+      const b = document.createElement("button");
+      b.className = "btn ghost"; b.id = "favToggle"; b.style.margin = "0 0 12px";
+      const label = (on) => (b.textContent = on ? "❤️ W ulubionych – usuń" : "🤍 Dodaj do ulubionych");
+      label(!!r.favorite);
+      b.onclick = () => toggleFav(r.id, label);
+      h2.after(b);
+    }
   } catch (e) { closeSheet(); toast(e.message, true); }
 }
 
