@@ -753,12 +753,13 @@ function openSettings() {
   sheet(`${head("Ustawienia")}
     ${lookHtml()}
     ${AI_ON ? voiceHtml() : ""}
+    ${remoteHtml()}
     <div class="setlbl">Połączenie z agentem</div>
     <p class="note">Aplikacja łączy się z agentem na Twoim komputerze przez Tailscale.</p>
     <label class="field"><span>Adres agenta</span><input id="fUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://komputer.nazwa.ts.net" value="${esc(A.url)}"></label>
     <label class="field"><span>Token</span><input id="fToken" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(A.token)}"></label>
     <button class="btn" id="fSave">Połącz</button>`);
-  bindLook(); if (AI_ON) bindVoice();
+  bindLook(); if (AI_ON) bindVoice(); renderRemoteBox(); checkRemoteRequests();
   $("fSave").onclick = async () => {
     A.url = $("fUrl").value.trim().replace(/\/+$/, ""); A.token = $("fToken").value.trim();
     localStorage.setItem("agentUrl", A.url); localStorage.setItem("agentToken", A.token);
@@ -2202,30 +2203,62 @@ loaders.chat = async () => {
   } catch (e) { $("chatStatus").innerHTML = `<span class="dot bad"></span>${esc(e.message)}`; }
 };
 
-// ---------- PROŚBY CLAUDE O DOSTĘP (zdalny konektor) ----------
-// Dodając konektor Agent-Frisco w Claude, strona logowania pokazuje kod; tu właściciel go zatwierdza – bez żadnego hasła.
+// ---------- CLAUDE (zdalny konektor) – zatwierdzanie ----------
+// Dostęp: Ustawienia → Claude → „Połącz Claude” otwiera okno łączenia (10 min); strona logowania Claude pokazuje kod, tu go zatwierdzasz.
+// Zamówienie / płatność z czatu Claude: tu zatwierdzasz kwotę – bez tego serwer nic nie złoży i nie zapłaci.
 const remoteSeen = new Set();
+let remoteArmedUntil = 0;
 async function checkRemoteRequests() {
   if (A.role !== "owner" || document.hidden || !A.url || !A.token) return;
-  let list = [];
+  let d;
   try {
     const res = await fetch(A.url + "/api/remote/requests", { headers: { authorization: "Bearer " + A.token } });
-    if (res.ok) list = (await res.json()).requests || [];
+    if (!res.ok) return;
+    d = await res.json();
   } catch { return; }
-  const r = list.find((x) => !remoteSeen.has(x.id));
+  remoteArmedUntil = d.armedUntil || 0;
+  renderRemoteBox();
+  const r = (d.requests || []).find((x) => !remoteSeen.has(x.id));
   if (!r) return;
   remoteSeen.add(r.id);
   haptic();
-  const allow = await ask("Claude prosi o dostęp",
-    `„${r.client}” chce połączyć się z Agent-Frisco (koszyk, terminy, zamówienia po Twoim „tak”). Zezwól tylko, jeśli właśnie dodajesz konektor i na ekranie logowania widzisz kod: ${r.code}`,
-    `Zezwól · ${r.code}`, false, "Odmów");
+  const amount = r.amount != null ? fmt(r.amount) : "kwota nieznana – sprawdź w Claude";
+  const allow = r.kind === "access"
+    ? await ask("Claude prosi o dostęp",
+        `„${r.client}” chce połączyć się z Agent-Frisco. Zezwól tylko, jeśli właśnie dodajesz konektor i na ekranie logowania widzisz kod: ${r.code}`,
+        `Zezwól · ${r.code}`, false, "Odmów")
+    : await ask(r.kind === "order" ? "Claude składa zamówienie" : "Claude płaci za zamówienie",
+        `${r.kind === "order" ? "Złożenie zamówienia" : "Płatność zapisaną kartą" + (r.order ? " za zamówienie " + r.order : "")}: ${amount} (kod ${r.code}). Zatwierdź tylko, jeśli właśnie o to prosiłeś w Claude.`,
+        r.kind === "order" ? `Zamów · ${amount}` : `Zapłać · ${amount}`, false, "Odmów");
   try {
     await api("/api/remote/decide", { id: r.id, allow });
-    toast(allow ? "Claude połączony" : "Odmówiono dostępu");
+    toast(allow ? (r.kind === "access" ? "Claude połączony" : "Zatwierdzono – Claude dokończy") : "Odmówiono");
   } catch (e) { toast(e.message, true); }
 }
 setInterval(checkRemoteRequests, 4000);
 addEventListener("visibilitychange", () => { if (!document.hidden) checkRemoteRequests(); });
+
+function remoteHtml() {
+  if (A.role !== "owner") return "";
+  return `<div class="setlbl">Claude (telefon, claude.ai)</div><div id="remoteBox"></div>`;
+}
+function renderRemoteBox() {
+  const box = $("remoteBox");
+  if (!box) return;
+  const left = Math.max(0, Math.ceil((remoteArmedUntil - Date.now()) / 60000));
+  box.innerHTML = left
+    ? `<p class="note">Łączenie otwarte jeszcze ok. ${left} min. Teraz w Claude: Ustawienia → Konektory → połącz Agent-Frisco. Prośba z kodem pojawi się tutaj.</p>`
+    : `<p class="note">Żeby połączyć Claude z agentem, otwórz łączenie na 10 minut, a potem połącz konektor w Claude. Poza tym oknem nikt nie może poprosić o dostęp.</p>
+       <button class="btn" id="rArm">Połącz Claude</button>`;
+  box.insertAdjacentHTML("beforeend", `<button class="btn ghost" id="rLogout">Wyloguj Claude</button>`);
+  $("rArm")?.addEventListener("click", async () => {
+    try { remoteArmedUntil = (await api("/api/remote/arm", {})).armedUntil; renderRemoteBox(); toast("Łączenie otwarte na 10 min"); } catch (e) { toast(e.message, true); }
+  });
+  $("rLogout").onclick = async () => {
+    if (!(await ask("Wylogować Claude?", "Wszystkie połączenia Claude z agentem zostaną zerwane. Żeby znów używać agenta w Claude, połączysz konektor od nowa.", "Wyloguj", true))) return;
+    try { await api("/api/remote/logout", {}); toast("Claude wylogowany"); } catch (e) { toast(e.message, true); }
+  };
+}
 
 // ---------- start ----------
 suggestions();
