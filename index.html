@@ -1412,7 +1412,7 @@ function renderPortals() {
     ...[...hosts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([h, n]) => [h, h, n]), ...(own ? [["", "Startowe", own]] : [])];
   const on = (k) => (k === "tm" ? R.src === "tm" : R.src === "db" && R.host === k);
   box.innerHTML = tabs.map(([k, label, n]) => `<button role="tab" data-portal="${esc(k)}" class="${on(k) ? "on" : ""}" aria-selected="${on(k)}">${esc(label)}${n != null ? `<span class="n">${n}</span>` : ""}</button>`).join("")
-    + `<button class="addurl" id="rAddUrl">+ Dodaj z linku</button>`;
+    + `<button class="addurl" id="rAddUrl">+ Dodaj / szukaj</button>`;
   box.querySelectorAll("[data-portal]").forEach((b) => (b.onclick = () => {
     const k = b.dataset.portal;
     if (k === "tm") R.src = "tm"; else { R.src = "db"; R.host = k; }
@@ -1431,12 +1431,38 @@ async function loadDbQuiet() {
 }
 /** Ulubiony przepis z dowolnego portalu: wklejony link → agent odczytuje nazwę, składniki, porcje i zdjęcie ze strony. */
 function addRecipeFromUrl() {
-  sheet(head("Dodaj przepis z linku") + `<p class="note">Wklej adres przepisu z dowolnego portalu (np. aniagotuje.pl, przepisy.pl). Agent zapisze nazwę, składniki, porcje i zdjęcie; sposób przygotowania zostaje na stronie (link w przepisie).</p>
+  sheet(head("Dodaj przepis") + `<label class="field"><span>Szukaj w internecie</span><input id="rWeb" type="search" enterkeyhint="search" autocomplete="off" placeholder="np. kurczak curry, sernik"></label>
+    <p class="note" style="margin-top:-4px">kwestiasmaku.com, bbcgoodfood.com i giallozafferano.it – zagraniczne zapiszą się po polsku.</p>
+    <div id="rWebRes"></div>
+    <p class="note">Albo wklej adres przepisu z dowolnego portalu (np. aniagotuje.pl, przepisy.pl). Agent zapisze nazwę, składniki, porcje i zdjęcie; sposób przygotowania zostaje na stronie (link w przepisie).</p>
     <label class="field"><span>Adres przepisu</span><input id="rUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://…"></label>
     <button class="btn" id="rUrlGo">Zapisz w ulubionych</button>`);
+  const web = $("rWeb");
+  const runWeb = async () => {
+    const q = web.value.trim();
+    if (q.length < 2) return;
+    $("rWebRes").innerHTML = skel(3);
+    try {
+      const d = (await tool("search_recipes_online", { query: q })).data || {};
+      const hits = d.hits || [];
+      $("rWebRes").innerHTML = hits.length ? `<div class="group" style="margin-bottom:14px">${hits.map((h, i) => `<div class="row"><div class="body" style="flex:1;min-width:0"><b>${esc(h.name)}</b><div class="note" style="margin:0">${esc(h.portal)}</div></div>
+        <button class="btn sm ${h.savedId ? "ghost" : ""}" data-hit="${i}">${h.savedId ? "Otwórz" : "Zapisz ❤️"}</button></div>`).join("")}</div>` : `<p class="note">Nic nie znaleziono${d.errors?.length ? ` (${esc(d.errors.join("; "))})` : ""}.</p>`;
+      $("rWebRes").querySelectorAll("[data-hit]").forEach((b) => (b.onclick = async () => {
+        const h = hits[+b.dataset.hit];
+        if (h.savedId) { await tool("recipe_favorite", { recipe_id: h.savedId, favorite: true }).catch(() => {}); closeSheet(); R.db = null; R.host = "fav"; syncRecipeTabs(); await loadDb(); openDb(h.savedId); return; }
+        b.disabled = true; b.textContent = "Zapisuję…";
+        try {
+          const r = await tool("import_recipe_url", { url: h.url });
+          h.savedId = r.data?.recipe?.id; b.disabled = false; b.textContent = "Otwórz"; b.classList.add("ghost"); haptic(); toast(`Zapisano w ulubionych: ${r.data?.recipe?.name || h.name}`);
+          R.db = null;
+        } catch (e) { b.disabled = false; b.textContent = "Zapisz ❤️"; toast(e.message, true); }
+      }));
+    } catch (e) { $("rWebRes").innerHTML = ""; toast(e.message, true); }
+  };
+  web.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); web.blur(); runWeb(); } };
   const inp = $("rUrl");
   navigator.clipboard?.readText?.().then((t) => { if (/^https:\/\/\S+$/.test((t || "").trim()) && !inp.value) inp.value = t.trim(); }).catch(() => {});
-  setTimeout(() => inp.focus(), 50);
+  setTimeout(() => web.focus(), 50);
   $("rUrlGo").onclick = async () => {
     const url = inp.value.trim();
     if (!/^https:\/\//i.test(url)) { toast("Podaj adres zaczynający się od https://", true); return; }
