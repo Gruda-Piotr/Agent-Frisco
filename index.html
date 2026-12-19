@@ -2202,6 +2202,31 @@ loaders.chat = async () => {
   } catch (e) { $("chatStatus").innerHTML = `<span class="dot bad"></span>${esc(e.message)}`; }
 };
 
+// ---------- PROŚBY CLAUDE O DOSTĘP (zdalny konektor) ----------
+// Dodając konektor Agent-Frisco w Claude, strona logowania pokazuje kod; tu właściciel go zatwierdza – bez żadnego hasła.
+const remoteSeen = new Set();
+async function checkRemoteRequests() {
+  if (A.role !== "owner" || document.hidden || !A.url || !A.token) return;
+  let list = [];
+  try {
+    const res = await fetch(A.url + "/api/remote/requests", { headers: { authorization: "Bearer " + A.token } });
+    if (res.ok) list = (await res.json()).requests || [];
+  } catch { return; }
+  const r = list.find((x) => !remoteSeen.has(x.id));
+  if (!r) return;
+  remoteSeen.add(r.id);
+  haptic();
+  const allow = await ask("Claude prosi o dostęp",
+    `„${r.client}” chce połączyć się z Agent-Frisco (koszyk, terminy, zamówienia po Twoim „tak”). Zezwól tylko, jeśli właśnie dodajesz konektor i na ekranie logowania widzisz kod: ${r.code}`,
+    `Zezwól · ${r.code}`, false, "Odmów");
+  try {
+    await api("/api/remote/decide", { id: r.id, allow });
+    toast(allow ? "Claude połączony" : "Odmówiono dostępu");
+  } catch (e) { toast(e.message, true); }
+}
+setInterval(checkRemoteRequests, 4000);
+addEventListener("visibilitychange", () => { if (!document.hidden) checkRemoteRequests(); });
+
 // ---------- start ----------
 suggestions();
 if (A.url && A.token) hello().then(loadHome).catch((e) => { setConn(false); toast(e.message, true); });
