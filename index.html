@@ -612,9 +612,6 @@ const initials = (s) => (String(s).match(/[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńó�
 const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
 const A = { url: localStorage.getItem("agentUrl") || "", token: localStorage.getItem("agentToken") || "", name: "" };
-// Bramka przeszła z portu 443 na 8444 (443 to teraz publiczny konektor Claude) – jednorazowa zmiana zapisanego adresu.
-if (/^https:\/\/[^/:]+\.ts\.net$/.test(A.url) && !localStorage.getItem("agentPort8444")) { A.url += ":8444"; localStorage.setItem("agentUrl", A.url); }
-localStorage.setItem("agentPort8444", "1");
 
 let toastT;
 function toast(text, err) {
@@ -759,7 +756,7 @@ function openSettings() {
     ${remoteHtml()}
     <div class="setlbl">Połączenie z agentem</div>
     <p class="note">Aplikacja łączy się z agentem na Twoim komputerze przez Tailscale.</p>
-    <label class="field"><span>Adres agenta</span><input id="fUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://komputer.nazwa.ts.net:8444" value="${esc(A.url)}"></label>
+    <label class="field"><span>Adres agenta</span><input id="fUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://komputer.nazwa.ts.net" value="${esc(A.url)}"></label>
     <label class="field"><span>Token</span><input id="fToken" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(A.token)}"></label>
     <button class="btn" id="fSave">Połącz</button>
     <p class="note" id="appVer"></p>`);
