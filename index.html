@@ -2268,7 +2268,16 @@ suggestions();
 if (A.url && A.token) hello().then(loadHome).catch((e) => { setConn(false); toast(e.message, true); });
 else { setConn(false); openSettings(); }
 
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+// Aktualizacja bez zamykania aplikacji: przy powrocie do aplikacji sprawdzamy nową wersję; gdy nowy service worker
+// przejmie stronę – jedno przeładowanie (iOS wznawia starą stronę z pamięci zamiast ją wczytać od nowa).
+if ("serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").then((reg) => {
+    addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {}));
+}
 </script>
 </body>
 </html>
