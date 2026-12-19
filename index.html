@@ -2207,7 +2207,7 @@ loaders.chat = async () => {
 // Dostęp: Ustawienia → Claude → „Połącz Claude” otwiera okno łączenia (10 min); strona logowania Claude pokazuje kod, tu go zatwierdzasz.
 // Zamówienie / płatność z czatu Claude: tu zatwierdzasz kwotę – bez tego serwer nic nie złoży i nie zapłaci.
 const remoteSeen = new Set();
-let remoteArmedUntil = 0;
+let remoteArmedUntil = 0, remoteLimits = null;
 async function checkRemoteRequests() {
   if (A.role !== "owner" || document.hidden || !A.url || !A.token) return;
   let d;
@@ -2216,19 +2216,21 @@ async function checkRemoteRequests() {
     if (!res.ok) return;
     d = await res.json();
   } catch { return; }
-  remoteArmedUntil = d.armedUntil || 0;
+  remoteArmedUntil = d.armedUntil || 0; remoteLimits = d.limits || remoteLimits;
   renderRemoteBox();
   const r = (d.requests || []).find((x) => !remoteSeen.has(x.id));
   if (!r) return;
   remoteSeen.add(r.id);
   haptic();
   const amount = r.amount != null ? fmt(r.amount) : "kwota nieznana – sprawdź w Claude";
+  const several = (d.requests || []).filter((x) => x.kind === "access").length > 1
+    ? " Uwaga: czeka kilka próśb – zezwól tylko na tę z kodem z Twojego ekranu, pozostałe odrzuć." : "";
   const allow = r.kind === "access"
     ? await ask("Claude prosi o dostęp",
-        `„${r.client}” chce połączyć się z Agent-Frisco. Zezwól tylko, jeśli właśnie dodajesz konektor i na ekranie logowania widzisz kod: ${r.code}`,
+        `„${r.client}” chce połączyć się z Agent-Frisco. Zezwól tylko, jeśli to Ty łączysz konektor i na ekranie logowania widzisz kod: ${r.code}.${several}`,
         `Zezwól · ${r.code}`, false, "Odmów")
     : await ask(r.kind === "order" ? "Claude składa zamówienie" : "Claude płaci za zamówienie",
-        `${r.kind === "order" ? "Złożenie zamówienia" : "Płatność zapisaną kartą" + (r.order ? " za zamówienie " + r.order : "")}: ${amount} (kod ${r.code}). Zatwierdź tylko, jeśli właśnie o to prosiłeś w Claude.`,
+        `${r.kind === "order" ? "Złożenie zamówienia" : "Płatność zapisaną kartą" + (r.order ? " za zamówienie " + r.order : "")}: ${amount} (kod ${r.code}).${r.reason ? " Potrzebna Twoja zgoda: " + r.reason + "." : ""} Zatwierdź tylko, jeśli właśnie o to prosiłeś w Claude.`,
         r.kind === "order" ? `Zamów · ${amount}` : `Zapłać · ${amount}`, false, "Odmów");
   try {
     await api("/api/remote/decide", { id: r.id, allow });
@@ -2247,9 +2249,10 @@ function renderRemoteBox() {
   if (!box) return;
   const left = Math.max(0, Math.ceil((remoteArmedUntil - Date.now()) / 60000));
   box.innerHTML = left
-    ? `<p class="note">Łączenie otwarte jeszcze ok. ${left} min. Teraz w Claude: Ustawienia → Konektory → połącz Agent-Frisco. Prośba z kodem pojawi się tutaj.</p>`
-    : `<p class="note">Żeby połączyć Claude z agentem, otwórz łączenie na 10 minut, a potem połącz konektor w Claude. Poza tym oknem nikt nie może poprosić o dostęp.</p>
+    ? `<p class="note">Łączenie otwarte jeszcze ok. ${left} min. Połącz konektor Agent-Frisco w Claude – prośba z kodem pojawi się tutaj.</p>`
+    : `<p class="note">Łączysz Claude z agentem (raz, potem Claude pamięta)? Kliknij poniżej – przez 10 minut Claude może poprosić o dostęp, a Ty porównasz kod. Poza tym oknem nikt nie może o niego poprosić.</p>
        <button class="btn" id="rArm">Połącz Claude</button>`;
+  if (remoteLimits) box.insertAdjacentHTML("beforeend", `<p class="note">Zamówienia i płatności z Claude: wystarczy Twoje „tak” w czacie do ${esc(fmt(remoteLimits.maxAmount))} (najwyżej ${remoteLimits.perDay} zamówienia i ${remoteLimits.perDay} płatności na dobę). Powyżej – zatwierdzasz tutaj. Zdalnie zamówienie trafi tylko pod adres, który już jest na koncie.</p>`);
   box.insertAdjacentHTML("beforeend", `<button class="btn ghost" id="rLogout">Wyloguj Claude</button>`);
   $("rArm")?.addEventListener("click", async () => {
     try { remoteArmedUntil = (await api("/api/remote/arm", {})).armedUntil; renderRemoteBox(); toast("Łączenie otwarte na 10 min"); } catch (e) { toast(e.message, true); }
