@@ -580,7 +580,7 @@
   </div>
   <div class="chips portals" id="rportals" role="tablist" aria-label="Portale z przepisami"></div>
   <div class="searchbar" id="rsearch"><label class="sb"><svg class="ico"><use href="#i-search"/></svg>
-    <input id="rq" type="search" enterkeyhint="search" placeholder="Szukaj w Cookidoo…" autocomplete="off" aria-label="Szukaj przepisu"></label></div>
+    <input id="rq" type="search" enterkeyhint="search" placeholder="Szukaj w moich przepisach…" autocomplete="off" aria-label="Szukaj przepisu"></label></div>
   <div class="chips" id="rchips"></div>
   <div id="rbox"></div>
 </section>
@@ -1379,7 +1379,7 @@ async function loadLists() {
 // ---------- PRZEPISY ----------
 const MEALS = { sniadanie: "Śniadanie", obiad: "Obiad", kolacja: "Kolacja", lunchbox: "Lunchbox", przekaska: "Przekąska", owoce: "Owoce" };
 const DIFF = { easy: "łatwy", medium: "średni", advanced: "trudny" };
-const R = { src: "tm", myLast: "tm", host: "*", view: "kalendarz", week: 0, meal: "all", cats: null, db: null, seq: 0, sel: new Map() };
+const R = { src: "db", myLast: "db", host: "*", view: "kalendarz", week: 0, meal: "all", cats: null, db: null, seq: 0, sel: new Map() };
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function weekOf(offset) {
   const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset * 7);
@@ -1406,7 +1406,7 @@ function renderPortals() {
   const hosts = new Map();
   let own = 0;
   for (const r of R.db || []) r.host ? hosts.set(r.host, (hosts.get(r.host) || 0) + 1) : own++;
-  const tabs = [["tm", "Thermomix", null], ...(R.db ? [["*", "Wszystkie", R.db.length]] : []),
+  const tabs = [["*", "Moje zapisane", R.db ? R.db.length : null], ["tm", "Thermomix", null],
     ...[...hosts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([h, n]) => [h, h, n]), ...(own ? [["", "Własne", own]] : [])];
   const on = (k) => (k === "tm" ? R.src === "tm" : R.src === "db" && R.host === k);
   box.innerHTML = tabs.map(([k, label, n]) => `<button role="tab" data-portal="${esc(k)}" class="${on(k) ? "on" : ""}" aria-selected="${on(k)}">${esc(label)}${n != null ? `<span class="n">${n}</span>` : ""}</button>`).join("")
