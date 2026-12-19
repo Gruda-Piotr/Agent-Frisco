@@ -18,7 +18,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.tmecosys.com https://res.cloudinary.com https://cdn.aniagotuje.com; connect-src 'self' https://*.ts.net http://127.0.0.1:5181 http://localhost:5181; media-src 'self' blob: data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.tmecosys.com https://res.cloudinary.com https://cdn.aniagotuje.com; connect-src 'self' https://*.ts.net https://*.ts.net:* http://127.0.0.1:5181 http://localhost:5181; media-src 'self' blob: data:">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -612,6 +612,9 @@ const initials = (s) => (String(s).match(/[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńó�
 const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
 const A = { url: localStorage.getItem("agentUrl") || "", token: localStorage.getItem("agentToken") || "", name: "" };
+// Bramka przeszła z portu 443 na 8444 (443 to teraz publiczny konektor Claude) – jednorazowa zmiana zapisanego adresu.
+if (/^https:\/\/[^/:]+\.ts\.net$/.test(A.url) && !localStorage.getItem("agentPort8444")) { A.url += ":8444"; localStorage.setItem("agentUrl", A.url); }
+localStorage.setItem("agentPort8444", "1");
 
 let toastT;
 function toast(text, err) {
@@ -756,10 +759,15 @@ function openSettings() {
     ${remoteHtml()}
     <div class="setlbl">Połączenie z agentem</div>
     <p class="note">Aplikacja łączy się z agentem na Twoim komputerze przez Tailscale.</p>
-    <label class="field"><span>Adres agenta</span><input id="fUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://komputer.nazwa.ts.net" value="${esc(A.url)}"></label>
+    <label class="field"><span>Adres agenta</span><input id="fUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://komputer.nazwa.ts.net:8444" value="${esc(A.url)}"></label>
     <label class="field"><span>Token</span><input id="fToken" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(A.token)}"></label>
-    <button class="btn" id="fSave">Połącz</button>`);
+    <button class="btn" id="fSave">Połącz</button>
+    <p class="note" id="appVer"></p>`);
   bindLook(); if (AI_ON) bindVoice(); renderRemoteBox(); checkRemoteRequests();
+  if (window.caches) caches.keys().then((k) => {
+    const v = k.find((x) => x.startsWith("agent-frisco-"));
+    if ($("appVer")) $("appVer").textContent = "Wersja aplikacji: " + (v ? v.replace("agent-frisco-", "") : "–");
+  }).catch(() => {});
   $("fSave").onclick = async () => {
     A.url = $("fUrl").value.trim().replace(/\/+$/, ""); A.token = $("fToken").value.trim();
     localStorage.setItem("agentUrl", A.url); localStorage.setItem("agentToken", A.token);
@@ -773,6 +781,8 @@ $("btnSettings").onclick = openSettings;
 async function hello() {
   const me = await api("/api/me");
   A.name = me.role === "owner" ? "Połączono" : me.name; A.role = me.role; setConn(true);
+  const sec = $("remoteSec"); // Ustawienia otwarte przed połączeniem – dorysuj sekcję Claude
+  if (sec) { sec.outerHTML = remoteHtml(); renderRemoteBox(); checkRemoteRequests(); }
   const h = new Date().getHours();
   $("hello").textContent = (h < 5 || h >= 18 ? "Dobry wieczór" : "Dzień dobry") + (me.role === "owner" ? "" : ", " + me.name);
   if (!AI_ON) return;
@@ -2241,8 +2251,10 @@ setInterval(checkRemoteRequests, 4000);
 addEventListener("visibilitychange", () => { if (!document.hidden) checkRemoteRequests(); });
 
 function remoteHtml() {
-  if (A.role !== "owner") return "";
-  return `<div class="setlbl">Claude (telefon, claude.ai)</div><div id="remoteBox"></div>`;
+  if (A.role === "owner") return `<div id="remoteSec"><div class="setlbl">Claude (telefon, claude.ai)</div><div id="remoteBox"></div></div>`;
+  if (!A.role) return `<div id="remoteSec"><div class="setlbl">Claude (telefon, claude.ai)</div>
+    <p class="note">Najpierw połącz aplikację z agentem (niżej; na telefonie musi być włączony Tailscale) – wtedy tutaj połączysz Claude.</p></div>`;
+  return `<div id="remoteSec"></div>`;
 }
 function renderRemoteBox() {
   const box = $("remoteBox");
