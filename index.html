@@ -1914,6 +1914,7 @@ async function sendChat(text, from) {
   if (!text) return;
   if (chatBusy) { toast("Asystent jeszcze odpowiada…"); return; }
   unlockSpeech();
+  if (speakOn) unlockAudio();
   if (from === "home") {
     // Start: proste pytanie (koszyk, kwota, termin, ostatnie zamówienie) – od razu komunikat serwera; reszta – myśli Asystent w swojej zakładce.
     $("hAskIn").value = ""; $("hSend").disabled = true;
@@ -2022,7 +2023,7 @@ function bindVoice() {
     speak(VOICE_SAMPLE, true);
   }));
   // iOS: lista głosów telefonu bywa dostępna dopiero po chwili albo po pierwszym użyciu syntezy – kilka sekund prób.
-  if ("speechSynthesis" in window && !plVoices().length) {
+  if ("speechSynthesis" in window && !plVoices().length && speakOn) { // cicha próba syntezy tylko przy włączonym czytaniu – inaczej iOS wycisza muzykę
     try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch {}
     let n = 0;
     const t = setInterval(() => {
@@ -2068,8 +2069,11 @@ function unlockAudio() {
   ttsAudio.src = silentWav();
   ttsAudio.play().catch(() => (audioUnlocked = false));
 }
-addEventListener("click", unlockAudio, { capture: true });
-addEventListener("touchend", unlockAudio, { capture: true });
+// 20.12.2026: bez odblokowywania przy KAŻDYM pierwszym dotknięciu – cichy dźwięk przejmował audio iPhone'a i wyciszał
+// muzykę już przy otwarciu aplikacji. Odblokowanie tylko, gdy użytkownik sam używa głosu (mikrofon, czytanie odpowiedzi).
+// Sesja audio „ambient” – aplikacja nie przerywa muzyki; na czas czytania odpowiedzi „playback”, potem z powrotem.
+const audioMode = (t) => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch { /* starsze przeglądarki */ } };
+audioMode("ambient");
 // --- pasek głosu: Anuluj / Gotowe przy dyktowaniu, Anuluj przy rozpoznawaniu, Przerwij / Wycisz przy czytaniu ---
 const VB = { mode: null, timer: null };
 function voiceBar(mode, opts = {}) {
@@ -2094,13 +2098,15 @@ function voiceBar(mode, opts = {}) {
 function stopSpeaking() {
   speakSeq++;
   ttsAudio.pause();
+  audioMode("ambient");
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   if (VB.mode === "speak") voiceBar(null);
 }
 async function speak(text, force) {
   stopSpeaking();
   const my = speakSeq;
-  const done = () => { if (my === speakSeq && VB.mode === "speak") voiceBar(null); };
+  const done = () => { if (my === speakSeq) { audioMode("ambient"); if (VB.mode === "speak") voiceBar(null); } };
+  audioMode("playback");
   voiceBar("speak");
   const sv = serverVoice();
   if (sv && A.url && A.token) {
@@ -2140,7 +2146,7 @@ function setSpeak(on) {
   b.querySelector("use").setAttribute("href", on ? "#i-speaker" : "#i-speaker-off");
   if (!on) stopSpeaking();
 }
-$("btnSpeak").onclick = () => { haptic(); setSpeak(!speakOn); if (speakOn) { speechUnlocked = false; unlockSpeech(); toast("Odpowiedzi czytane na głos"); } };
+$("btnSpeak").onclick = () => { haptic(); setSpeak(!speakOn); if (speakOn) { speechUnlocked = false; unlockSpeech(); unlockAudio(); toast("Odpowiedzi czytane na głos"); } };
 setSpeak(speakOn);
 
 // --- dyktowanie (rozpoznawanie mowy po polsku) ---
@@ -2173,6 +2179,7 @@ function dictate(input, btn, onSend) {
   if (btn.classList.contains("busy")) return;
   stopSpeaking();
   unlockSpeech();
+  if (speakOn) unlockAudio();
   const preferServer = IOS && sttServer !== false;
   if (SR && !srBroken && !preferServer) return browserDictate(input, btn, onSend);
   if (sttServer === false) return keyboardHint(input, "Rozpoznawanie mowy nie jest włączone na komputerze.");
