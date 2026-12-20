@@ -1826,7 +1826,7 @@ async function openDb(id) {
 // ---------- asystent (czat z modelem na komputerze, pisemnie i głosowo) ----------
 const CHAT_KEY = "chatHistory";
 let chatLog = (() => { try { return JSON.parse(localStorage.getItem(CHAT_KEY) || "[]"); } catch { return []; } })();
-let chatBusy = false, speakOn = localStorage.getItem("chatSpeak") === "1";
+let chatBusy = false, speakOn = AI_ON && localStorage.getItem("chatSpeak") === "1"; // 20.12.2026: głos wyłączony razem z asystentem
 const saveChat = () => localStorage.setItem(CHAT_KEY, JSON.stringify(chatLog.slice(-30)));
 const CHAT_SUGG = ["Co mam w koszyku?", "Dodaj mleko", "Zarezerwuj termin na jutro rano", "Zamów i zapłać"];
 
@@ -2039,7 +2039,7 @@ function bindVoice() {
     }, 400);
   }
 }
-if ("speechSynthesis" in window) {
+if (AI_ON && "speechSynthesis" in window) {
   pickVoice();
   speechSynthesis.onvoiceschanged = pickVoice;
   addEventListener("visibilitychange", () => { if (!document.hidden) pickVoice(); }); // po pobraniu głosu w ustawieniach iOS
@@ -2073,7 +2073,7 @@ function unlockAudio() {
 // muzykę już przy otwarciu aplikacji. Odblokowanie tylko, gdy użytkownik sam używa głosu (mikrofon, czytanie odpowiedzi).
 // Sesja audio „ambient” – aplikacja nie przerywa muzyki; na czas czytania odpowiedzi „playback”, potem z powrotem.
 const audioMode = (t) => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch { /* starsze przeglądarki */ } };
-audioMode("ambient");
+if (AI_ON) audioMode("ambient");
 // --- pasek głosu: Anuluj / Gotowe przy dyktowaniu, Anuluj przy rozpoznawaniu, Przerwij / Wycisz przy czytaniu ---
 const VB = { mode: null, timer: null };
 function voiceBar(mode, opts = {}) {
