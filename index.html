@@ -789,7 +789,9 @@ async function hello() {
   const sec = $("remoteSec"); // Ustawienia otwarte przed połączeniem – dorysuj sekcję Claude
   if (sec) { sec.outerHTML = remoteHtml(); renderRemoteBox(); checkRemoteRequests(); }
   const h = new Date().getHours();
-  $("hello").textContent = (h < 5 || h >= 18 ? "Dobry wieczór" : "Dzień dobry") + (me.role === "owner" ? "" : ", " + me.name);
+  // Powitanie z imieniem osoby zalogowanej (Piotr, Ola…); konto bez imienia („Właściciel”) – bez imienia.
+  const who = me.name && me.name !== "Właściciel" ? ", " + me.name : "";
+  $("hello").textContent = (h < 5 || h >= 18 ? "Dobry wieczór" : "Dzień dobry") + who;
   if (!AI_ON) return;
   api("/api/stt/status").then((d) => (sttServer = !!d.ok)).catch(() => (sttServer = false)); // dyktowanie przez komputer
   api("/api/tts/status").then((d) => (ttsServer = d.ok ? d.voices : [])).catch(() => (ttsServer = [])); // głos z komputera
@@ -1426,11 +1428,13 @@ function renderPortals() {
   box.querySelector("button.on")?.scrollIntoView({ inline: "nearest", block: "nearest" });
   if (!R.db) loadDbQuiet();
 }
+/** Jedno pobranie listy przepisów naraz (zakładki portali i siatka czekają na to samo). */
+function fetchDb() {
+  R.dbPromise ??= tool("list_recipes").then((r) => (R.db = r.data?.recipes || [])).finally(() => { R.dbPromise = null; });
+  return R.dbPromise;
+}
 async function loadDbQuiet() {
-  if (R.dbLoading) return;
-  R.dbLoading = true;
-  try { R.db = (await tool("list_recipes")).data?.recipes || []; renderPortals(); } catch { /* zakładki portali pojawią się przy następnym wejściu */ }
-  R.dbLoading = false;
+  try { await fetchDb(); renderPortals(); } catch { /* zakładki portali pojawią się przy następnym wejściu */ }
 }
 /** Ulubiony przepis z dowolnego portalu: wklejony link → agent odczytuje nazwę, składniki, porcje i zdjęcie ze strony. */
 function addRecipeFromUrl() {
@@ -1765,7 +1769,7 @@ function showRecipe(x) {
 async function loadDb() {
   if (R.db) return renderDb();
   $("rbox").innerHTML = skel(6);
-  try { R.db = (await tool("list_recipes")).data?.recipes || []; renderPortals(); renderDb(); }
+  try { await fetchDb(); renderPortals(); renderDb(); }
   catch (e) { $("rbox").innerHTML = ""; toast(e.message, true); }
 }
 function renderDb() {

@@ -1,9 +1,9 @@
-// Service worker: aplikacja otwiera się offline (dane agenta wymagają połączenia).
-//  - nawigacja (HTML): najpierw sieć z pominięciem pamięci podręcznej przeglądarki (świeża wersja przy każdym starcie), bez sieci – kopia z pamięci, a w ostateczności index.html,
-//  - pliki statyczne (ikony, manifest): najpierw pamięć, w tle aktualizacja,
-//  - tylko własna domena i GET – nic z zewnątrz nie jest buforowane.
-// Po każdej zmianie plików podbij CACHE_VERSION.
-const CACHE_VERSION = "v50";
+﻿// Service worker: aplikacja otwiera siÄ™ offline (dane agenta wymagajÄ… poĹ‚Ä…czenia).
+//  - nawigacja (HTML): najpierw sieÄ‡ z pominiÄ™ciem pamiÄ™ci podrÄ™cznej przeglÄ…darki (Ĺ›wieĹĽa wersja przy kaĹĽdym starcie), bez sieci â€“ kopia z pamiÄ™ci, a w ostatecznoĹ›ci index.html,
+//  - pliki statyczne (ikony, manifest): najpierw pamiÄ™Ä‡, w tle aktualizacja,
+//  - tylko wĹ‚asna domena i GET â€“ nic z zewnÄ…trz nie jest buforowane.
+// Po kaĹĽdej zmianie plikĂłw podbij CACHE_VERSION.
+const CACHE_VERSION = "v51";
 const CACHE = `agent-frisco-${CACHE_VERSION}`;
 const APP_SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
@@ -20,7 +20,7 @@ self.addEventListener("activate", (e) => {
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
-    const res = await fetch(request, { cache: "no-cache" }); // zawsze sprawdź u serwera (304 – szybko), bez starej kopii przeglądarki
+    const res = await fetch(request, { cache: "no-cache" }); // zawsze sprawdĹş u serwera (304 â€“ szybko), bez starej kopii przeglÄ…darki
     if (res.ok) cache.put(request, res.clone());
     return res;
   } catch {
