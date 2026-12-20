@@ -1439,7 +1439,7 @@ async function loadDbQuiet() {
 /** Ulubiony przepis z dowolnego portalu: wklejony link → agent odczytuje nazwę, składniki, porcje i zdjęcie ze strony. */
 function addRecipeFromUrl() {
   sheet(head("Dodaj przepis") + `<label class="field"><span>Szukaj w internecie</span><input id="rWeb" type="search" enterkeyhint="search" autocomplete="off" placeholder="np. kurczak curry, sernik"></label>
-    <p class="note" style="margin-top:-4px">kwestiasmaku.com, bbcgoodfood.com i giallozafferano.it – zagraniczne zapiszą się po polsku.</p>
+    <p class="note" style="margin-top:-4px">Szuka w kwestiasmaku.com (przepisy zagraniczne na razie wyłączone).</p>
     <div id="rWebRes"></div>
     <p class="note">Albo wklej adres przepisu z dowolnego portalu (np. aniagotuje.pl, przepisy.pl). Agent zapisze nazwę, składniki, porcje i zdjęcie; sposób przygotowania zostaje na stronie (link w przepisie).</p>
     <label class="field"><span>Adres przepisu</span><input id="rUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://…"></label>
