@@ -783,6 +783,9 @@ $("btnSettings").onclick = openSettings;
 async function hello() {
   const me = await api("/api/me");
   A.name = me.role === "owner" ? "Połączono" : me.name; A.role = me.role; setConn(true);
+  // Zamawianie / płacenie: właściciel albo domownik z nadaną zgodą (bramka: grant <imię> order|pay).
+  A.canOrder = me.role === "owner" || (me.tools || []).includes("frisco_order_confirm");
+  A.canPay = me.role === "owner" || (me.tools || []).includes("frisco_pay");
   const sec = $("remoteSec"); // Ustawienia otwarte przed połączeniem – dorysuj sekcję Claude
   if (sec) { sec.outerHTML = remoteHtml(); renderRemoteBox(); checkRemoteRequests(); }
   const h = new Date().getHours();
@@ -826,7 +829,7 @@ async function loadHome() {
     $("hAmount").textContent = s.toPay || "–";
     $("hItems").textContent = s.count != null ? `${s.count} ${plural(s.count, "produkt", "produkty", "produktów")} · ${s.products}` : "Koszyk";
     $("hSlot").textContent = !s.slot || s.slot === "brak" ? "wybierz termin" : s.slot; curSlot = s.slot || "";
-    $("hPayNow").hidden = !s.unpaid || A.role !== "owner"; $("hPayNow").dataset.nr = s.unpaid || "";
+    $("hPayNow").hidden = !s.unpaid || !A.canPay; $("hPayNow").dataset.nr = s.unpaid || "";
     $("hPay").hidden = !s.pay; $("hPay").textContent = s.pay || "";
     if (s.min && s.missing > 0) {
       $("hFill").style.width = Math.min(100, ((s.min - s.missing) / s.min) * 100) + "%";
@@ -1117,7 +1120,7 @@ function showOrder(o) {
       ${p.packaging ? "" : addBtn(p)}</div>`).join("")}</div>
     <div class="total"><span>Razem produkty</span><b>${fmt(psum)}</b></div>
     ${real.length ? `<button class="btn" id="oAgain">Zamów ponownie · ${real.length} ${plural(real.length, "produkt", "produkty", "produktów")}</button>` : ""}
-    ${isUnpaid(o) && A.role === "owner" ? `<button class="btn" id="oPay">Zapłać ${esc(fmt(o.unpaid))}</button>` : ""}
+    ${isUnpaid(o) && A.canPay ? `<button class="btn" id="oPay">Zapłać ${esc(fmt(o.unpaid))}</button>` : ""}
     <button class="btn ghost" id="oShare">Udostępnij PDF</button>
     <button class="btn ghost" id="oClose">Zamknij</button>`);
   $("sheetBody").querySelectorAll(".add").forEach((b) => (b.onclick = () => addProduct(b)));
@@ -1319,7 +1322,7 @@ async function loadCart() {
       <div class="total"><span>Razem produkty</span><b id="cartTotal">${fmt(total)}</b></div>
       ${s.toPay ? `<div class="total" style="padding-top:6px"><span>Do zapłaty z dostawą</span><b>${esc(s.toPay)}</b></div>` : ""}
       <button class="tslot" id="cSlot">${ico("truck")}<span>${esc(curSlot || "Wybierz termin dostawy")}</span>${ico("chev")}</button>
-      ${A.role === "owner" ? `<button class="btn" id="cOrder" ${why ? "disabled" : ""}>Zamawiam${s.toPay ? " · " + esc(s.toPay) : ""}</button>${why ? `<p class="ordhint">${esc(why)}</p>` : ""}`
+      ${A.canOrder ? `<button class="btn" id="cOrder" ${why ? "disabled" : ""}>Zamawiam${s.toPay ? " · " + esc(s.toPay) : ""}</button>${why ? `<p class="ordhint">${esc(why)}</p>` : ""}`
         : `<p class="note" style="margin-top:14px">Zamówienie składa właściciel konta.</p>`}
       <button class="btn ghost icobtn" id="cClear" style="margin-top:14px;color:var(--red)">${ico("trash")}<span>Wyczyść koszyk</span></button>`;
     $("cSlot").onclick = () => openSlots(loadCart);
