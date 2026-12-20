@@ -654,16 +654,45 @@ async function api(path, body) {
   try {
     res = await fetch(A.url + path, { method: body ? "POST" : "GET",
       headers: { authorization: "Bearer " + A.token, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
-  } catch { setConn(false); throw new Error("Brak połączenia z agentem – włącz Tailscale i sprawdź, czy komputer działa."); }
+  } catch { setConn(false); throw Object.assign(new Error("Brak połączenia z agentem – włącz Tailscale i sprawdź, czy komputer działa."), { offline: true }); }
+  if (res.status === 502 || res.status === 503 || res.status === 504) { setConn(false); throw Object.assign(new Error("Komputer z agentem nie odpowiada."), { offline: true }); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { if (res.status === 401) setConn(false); throw new Error(data.error || "Błąd " + res.status); }
   setConn(true);
   return data;
 }
+// ---------- OFFLINE: przepisy zapisane na telefonie (20.12.2026) ----------
+// Odczyty przepisów (lista, otwarte przepisy, Thermomix/Cookidoo) trafiają do IndexedDB; bez połączenia aplikacja pokazuje zapisane.
+const OFFLINE_TOOLS = new Set(["list_recipes", "cookidoo_browse", "cookidoo_recipes"]);
+const idb = (() => {
+  let dbp;
+  const open = () => (dbp ??= new Promise((ok, no) => { const r = indexedDB.open("agent-frisco", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  const run = (mode, fn) => open().then((db) => new Promise((ok, no) => { const t = db.transaction("kv", mode); const q = fn(t.objectStore("kv")); t.oncomplete = () => ok(q?.result); t.onerror = () => no(t.error); }));
+  return { get: (k) => run("readonly", (st) => st.get(k)).catch(() => undefined), set: (k, v) => run("readwrite", (st) => st.put(v, k)).catch(() => {}) };
+})();
+const offKey = (name, args) => name + ":" + JSON.stringify(args || {});
+let offlineToastAt = 0;
 async function tool(name, args) {
-  const r = await api("/api/tool", { name, args: args || {} });
+  let r;
+  try { r = await api("/api/tool", { name, args: args || {} }); }
+  catch (e) {
+    if (e.offline && OFFLINE_TOOLS.has(name)) {
+      const saved = await idb.get(offKey(name, args));
+      if (saved) { if (Date.now() - offlineToastAt > 60_000) { offlineToastAt = Date.now(); toast("Offline – pokazuję przepisy zapisane na telefonie"); } return { ...saved, offline: true }; }
+      if (name === "cookidoo_browse" || name === "list_recipes") throw new Error("Offline – tego przepisu nie ma jeszcze na telefonie (otwórz go raz z połączeniem).");
+    }
+    throw e;
+  }
   if (!r.ok) throw new Error((r.text || "Agent zgłosił błąd").split(String.fromCharCode(10))[0]);
+  if (OFFLINE_TOOLS.has(name)) idb.set(offKey(name, args), { ok: true, data: r.data, text: name === "list_recipes" && !args?.recipe_id ? "" : r.text });
   return r;
+}
+/** Ulubione w całości na telefon (w tle, po kolei – bez obciążania bramki). */
+async function cacheFavorites() {
+  for (const f of (R.db || []).filter((x) => x.favorite)) {
+    if (await idb.get(offKey("list_recipes", { recipe_id: f.id }))) continue;
+    try { await tool("list_recipes", { recipe_id: f.id }); } catch { return; }
+  }
 }
 function setConn(ok) {
   $("conn").innerHTML = `<span class="dot ${ok ? "ok" : "bad"}"></span>${ok ? esc(A.name || "Połączono") : "Brak połączenia"}`;
@@ -1482,8 +1511,26 @@ function renderPortals() {
 }
 /** Jedno pobranie listy przepisów naraz (zakładki portali i siatka czekają na to samo). */
 function fetchDb() {
-  R.dbPromise ??= tool("list_recipes").then((r) => (R.db = r.data?.recipes || [])).finally(() => { R.dbPromise = null; });
+  R.dbPromise ??= (async () => {
+    // Najpierw kopia z telefonu (zakładka od razu, także offline), potem świeża lista z agenta.
+    if (!R.db && !R.dbEver) { const saved = await idb.get(offKey("list_recipes", {})); if (saved?.data?.recipes) { R.db = saved.data.recipes; refreshDb(); return R.db; } }
+    const r = await tool("list_recipes");
+    R.db = r.data?.recipes || [];
+    if (!r.offline) { R.dbEver = true; cacheFavorites(); }
+    return R.db;
+  })().finally(() => { R.dbPromise = null; });
   return R.dbPromise;
+}
+/** Świeża lista w tle po pokazaniu kopii z telefonu. */
+function refreshDb() {
+  setTimeout(async () => {
+    try {
+      const r = await tool("list_recipes");
+      if (r.offline) return;
+      R.db = r.data?.recipes || []; R.dbEver = true; renderPortals(); if (R.src === "db") renderDb();
+      cacheFavorites();
+    } catch { /* offline – zostaje kopia */ }
+  }, 0);
 }
 async function loadDbQuiet() {
   try { await fetchDb(); renderPortals(); } catch { /* zakładki portali pojawią się przy następnym wejściu */ }
