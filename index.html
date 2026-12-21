@@ -694,7 +694,9 @@ async function cacheFavorites() {
     try { await tool("list_recipes", { recipe_id: f.id }); } catch { return; }
   }
 }
+let connOk = null; // null – jeszcze nie wiadomo, false – rozłączona (reconnect przy powrocie do aplikacji)
 function setConn(ok) {
+  connOk = ok;
   $("conn").innerHTML = `<span class="dot ${ok ? "ok" : "bad"}"></span>${ok ? esc(A.name || "Połączono") : "Brak połączenia"}`;
 }
 
@@ -2509,6 +2511,32 @@ function renderRemoteBox() {
 suggestions();
 if (A.url && A.token) hello().then(loadHome).catch((e) => { setConn(false); toast(e.message, true); });
 else { setConn(false); openSettings(); }
+
+// Ponowne łączenie (21.12.2026): aplikacja otwarta przed włączeniem Tailscale zostawała z „Brak połączenia” do zamknięcia.
+// Przy powrocie do aplikacji i po odzyskaniu sieci – kilka krótkich prób (VPN wstaje parę sekund), potem odświeżenie widoku.
+let reconnecting = false;
+async function reconnect() {
+  if (reconnecting || connOk !== false || document.hidden || !A.url || !A.token) return;
+  reconnecting = true;
+  try {
+    for (const wait of [0, 2000, 4000, 8000]) {
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+      if (document.hidden || (connOk !== false && A.role)) return; // połączyło się już inne zapytanie
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000); // bez VPN zapytanie potrafi wisieć minutę
+      const up = await fetch(A.url + "/api/health", { signal: ctl.signal }).then((r) => r.ok, () => false);
+      clearTimeout(t);
+      if (!up) continue;
+      try { await hello(); } catch (e) { if (e.offline) continue; return; } // zły token – ponawianie nic nie da
+      loadHome();
+      const tab = document.querySelector(".screen.on")?.id?.replace(/^s-/, "");
+      if (tab && tab !== "home") loaders[tab]?.();
+      return;
+    }
+  } finally { reconnecting = false; }
+}
+addEventListener("visibilitychange", () => { if (!document.hidden) reconnect(); });
+addEventListener("pageshow", (e) => { if (e.persisted) reconnect(); });
+addEventListener("online", reconnect);
 
 // Aktualizacja bez zamykania aplikacji: przy powrocie do aplikacji sprawdzamy nową wersję; gdy nowy service worker
 // przejmie stronę – jedno przeładowanie (iOS wznawia starą stronę z pamięci zamiast ją wczytać od nowa).
